@@ -10,7 +10,7 @@ const selectSlots = tv({
     scrollButton:
       'flex cursor-default items-center justify-center py-1 text-muted-foreground',
     content:
-      'relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-xl shadow-black/50',
+      'relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-xl shadow-black/50 origin-[var(--radix-select-content-transform-origin)] data-[state=open]:animate-popover-in data-[state=closed]:animate-popover-out',
     viewport: 'p-1',
     label: 'px-2 py-1.5 text-xs font-semibold text-muted-foreground',
     item: 'relative flex w-full cursor-pointer select-none items-center rounded-sm py-2 pl-8 pr-3 text-sm outline-none focus:bg-primary/15 focus:text-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-50',

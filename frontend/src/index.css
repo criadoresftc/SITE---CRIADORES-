@@ -25,6 +25,86 @@
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
+
+  --animate-overlay-in: overlay-in 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --animate-overlay-out: overlay-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  --animate-dialog-in: dialog-in 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --animate-dialog-out: dialog-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  --animate-popover-in: popover-in 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --animate-popover-out: popover-out 130ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+  }
+  to {
+    opacity: 1;
+    backdrop-filter: blur(12px);
+  }
+}
+
+@keyframes overlay-out {
+  from {
+    opacity: 1;
+    backdrop-filter: blur(12px);
+  }
+  to {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dialog-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes popover-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-state='open'],
+  [data-state='closed'] {
+    animation-duration: 1ms !important;
+  }
 }
 
 @layer base {
