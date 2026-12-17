@@ -1,47 +1,29 @@
 # Spec 003 — PDI (Plano de Desenvolvimento Individual)
 
 - **Módulo:** `pdi`
-- **Status:** Aprovada para MVP
+- **Status:** Atualizada (Tabela + Níveis + Modais Flutuantes com Blur)
 - **Prioridade:** P1 (Primeiro Módulo Funcional)
 
 ## 1. Contexto e Objetivo
-O **PDI (Plano de Desenvolvimento Individual)** é o primeiro módulo operacional da plataforma **Criadores #21078**. Ele permite planejar, acompanhar e concluir metas de evolução técnica e comportamental de cada membro da equipe.
+O **PDI (Plano de Desenvolvimento Individual)** organiza a evolução de cada membro da equipe **Criadores #21078** em **3 níveis progressivos** (`INICIANTE`, `MEDIANO`, `AVANCADO`), cada um com sua lista de tarefas.
 
 ## 2. Regras de Domínio (DDD)
-- **Entidade:** `PdiGoal`
+- **Entidade:** `PdiGoal` (Tarefa do PDI)
   - `id`: UUID
   - `title`: string (mínimo 3 caracteres)
-  - `description`: string
+  - `description`: string (mínimo 5 caracteres)
+  - `level`: Enum `PdiLevel` (`INICIANTE` | `MEDIANO` | `AVANCADO`)
   - `pillar`: Enum `PdiPillar` (`TECNICO` | `LIDERANCA` | `COMUNICACAO` | `GESTAO`)
   - `status`: Enum `PdiStatus` (`PENDENTE` | `EM_ANDAMENTO` | `CONCLUIDO`)
   - `dueDate`: Date opcional
-  - `memberId`: UUID (referência ao membro responsável pela meta)
-  - `createdById`: UUID (quem criou a meta)
-  - `createdAt` / `updatedAt`: Date
-- **Regras de Autorização:**
-  - `ADMIN` e `GESTOR` podem listar todas as metas, filtrar por status/pilar, criar metas para qualquer membro ativo, alterar status e remover metas.
-  - `MEMBRO` visualiza apenas as metas atribuídas a si mesmo e pode atualizar o status (`PENDENTE` -> `EM_ANDAMENTO` -> `CONCLUIDO`) apenas das suas próprias metas.
+  - `memberId`: UUID (membro responsável)
+  - `createdById`: UUID (quem criou)
+- **Cálculo de Nível do Membro:**
+  - `AVANCADO`: possui tarefa no nível Avançado em andamento/concluída, ou concluiu todas as tarefas de Iniciante e Mediano (havendo ao menos uma em Mediano).
+  - `MEDIANO`: possui tarefa no nível Mediano em andamento/concluída, ou concluiu todas as tarefas de Iniciante (havendo ao menos uma em Iniciante).
+  - `INICIANTE`: padrão inicial ou quando ainda há tarefas pendentes no nível Iniciante.
 
-## 3. Histórias de Usuário e Critérios de Aceite
-
-### US-01: Criar meta de desenvolvimento (ADMIN e GESTOR)
-- **Como** ADMIN ou GESTOR
-- **Quero** criar uma meta de PDI atribuída a um membro específico, definindo título, descrição, pilar e prazo
-- **Para** estruturar o plano de evolução individual da equipe.
-- **Critérios de Aceite:**
-  - Formulário com validação via React Hook Form + Zod, usando `Select` e `DatePicker` (`Popover` + `Calendar`) do `shadcn/ui`.
-  - Lista de membros selecionáveis carregada via endpoint seguro de opções (`/api/pdi/members-options`, disponível para `ADMIN` e `GESTOR`, retornando apenas `id`, `name` e `department` — sem expor a tela nem os dados administrativos completos de membros).
-
-### US-02: Acompanhar e atualizar progresso do PDI
-- **Como** integrante da equipe (ADMIN, GESTOR ou MEMBRO)
-- **Quero** visualizar um painel com resumo (Total, Pendentes, Em Andamento, Concluídas) e atualizar o status das metas permitidas
-- **Para** acompanhar a evolução individual e coletiva em tempo real.
-- **Critérios de Aceite:**
-  - Exibir estados de loading (skeleton), erro (alerta com retry) e estado vazio.
-  - Filtros por status usando `Select` do `shadcn/ui`.
-
-## 4. Fronteira DDD (`backend/src/modules/pdi`)
-- **Domain:** Entidade `PdiGoal`, Enums `PdiStatus` e `PdiPillar`, interface `PdiGoalRepository`.
-- **Application:** `CreatePdiGoalUseCase`, `ListPdiGoalsUseCase`, `UpdatePdiGoalStatusUseCase`, `DeletePdiGoalUseCase`, `ListPdiMemberOptionsUseCase`.
-- **Infrastructure:** `PrismaPdiGoalRepository`.
-- **Presentation:** `PdiController` (`GET /api/pdi`, `GET /api/pdi/members-options`, `POST /api/pdi`, `PATCH /api/pdi/:id/status`, `DELETE /api/pdi/:id`).
+## 3. Requisitos de UI (`shadcn/ui` + `tailwind-variants`)
+- **Tabela de Membros (`Table`):** exibe cada membro com área, nível atual, progresso geral e contagem por nível (`Iniciante`, `Mediano`, `Avançado`).
+- **Detalhes do Membro (`Dialog` com `backdrop-blur` + `Tabs`):** ao clicar em um membro na tabela, abre janela flutuante desfocando o fundo e exibindo as tarefas separadas por nível (`Iniciante`, `Mediano`, `Avançado`), com atualização de status (`Select`) e exclusão (`ADMIN`/`GESTOR`).
+- **Cadastro de Tarefa (`Dialog` com `backdrop-blur`):** botão "Nova tarefa" abre modal flutuante com fundo desfocado contendo o formulário React Hook Form + Zod (`Input`, `Textarea`, `Select` de membro/nível/pilar e `DatePicker` com `Calendar`).

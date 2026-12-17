@@ -1,12 +1,10 @@
 import * as React from 'react';
 import {
   AlertCircle,
-  Calendar,
-  CheckCircle2,
-  Clock,
+  ChevronRight,
+  PlusCircle,
+  Search,
   Target,
-  Trash2,
-  User,
 } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -26,45 +25,57 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError } from '@/services/api';
 import { pdiService } from '@/services/pdi.service';
 import {
-  PDI_PILLAR_LABELS,
-  PDI_STATUS_LABELS,
+  PDI_LEVEL_LABELS,
   type MemberOption,
   type PdiGoal,
+  type PdiLevel,
   type PdiStatus,
 } from '@/types/domain';
-import { CreatePdiGoalForm } from './CreatePdiGoalForm';
-
-function getStatusBadgeVariant(
-  status: PdiStatus,
-): 'warning' | 'pink' | 'default' {
-  if (status === 'CONCLUIDO') return 'default';
-  if (status === 'EM_ANDAMENTO') return 'pink';
-  return 'warning';
-}
+import { CreatePdiGoalDialog } from './CreatePdiGoalDialog';
+import { MemberPdiDetailDialog } from './MemberPdiDetailDialog';
+import {
+  buildMemberPdiRows,
+  getLevelBadgeVariant,
+  type MemberPdiRow,
+} from './pdi-helpers';
 
 export function PdiPage() {
-  const { isManagerOrAdmin } = useAuth();
+  const { user, isManagerOrAdmin } = useAuth();
   const [goals, setGoals] = React.useState<PdiGoal[]>([]);
   const [memberOptions, setMemberOptions] = React.useState<MemberOption[]>([]);
-  const [statusFilter, setStatusFilter] = React.useState<PdiStatus | 'ALL'>(
-    'ALL',
-  );
+  const [levelFilter, setLevelFilter] = React.useState<PdiLevel | 'ALL'>('ALL');
+  const [searchQuery, setSearchQuery] = React.useState<string>('');
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [busyGoalId, setBusyGoalId] = React.useState<string | null>(null);
+
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = React.useState(false);
+  const [createDefaultMemberId, setCreateDefaultMemberId] =
+    React.useState<string>('');
+  const [createDefaultLevel, setCreateDefaultLevel] =
+    React.useState<PdiLevel>('INICIANTE');
+  const [selectedMemberId, setSelectedMemberId] = React.useState<string | null>(
+    null,
+  );
 
   const loadData = React.useCallback(async () => {
     setIsLoading(true);
     setErrorMessage(null);
     try {
       const [goalsData, optionsData] = await Promise.all([
-        pdiService.list(
-          statusFilter === 'ALL' ? undefined : { status: statusFilter },
-        ),
+        pdiService.list(),
         isManagerOrAdmin ? pdiService.memberOptions() : Promise.resolve([]),
       ]);
       setGoals(goalsData);
@@ -78,14 +89,52 @@ export function PdiPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [isManagerOrAdmin, statusFilter]);
+  }, [isManagerOrAdmin]);
 
   React.useEffect(() => {
     void loadData();
   }, [loadData]);
 
+  const memberRows = React.useMemo(
+    () =>
+      buildMemberPdiRows({
+        goals,
+        memberOptions,
+        currentUser: user,
+        isManagerOrAdmin,
+      }),
+    [goals, memberOptions, user, isManagerOrAdmin],
+  );
+
+  const filteredRows = React.useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return memberRows.filter((row) => {
+      const matchesLevel =
+        levelFilter === 'ALL' || row.currentLevel === levelFilter;
+      const matchesSearch =
+        query.length === 0 ||
+        row.name.toLowerCase().includes(query) ||
+        (row.department?.toLowerCase().includes(query) ?? false);
+      return matchesLevel && matchesSearch;
+    });
+  }, [memberRows, levelFilter, searchQuery]);
+
+  const selectedMemberRow: MemberPdiRow | null = React.useMemo(
+    () =>
+      selectedMemberId
+        ? memberRows.find((row) => row.memberId === selectedMemberId) ?? null
+        : null,
+    [memberRows, selectedMemberId],
+  );
+
   function handleGoalCreated(goal: PdiGoal): void {
     setGoals((previous) => [goal, ...previous]);
+  }
+
+  function openCreateDialog(memberId = '', level: PdiLevel = 'INICIANTE'): void {
+    setCreateDefaultMemberId(memberId);
+    setCreateDefaultLevel(level);
+    setIsCreateDialogOpen(true);
   }
 
   async function handleStatusChange(
@@ -103,7 +152,7 @@ export function PdiPage() {
       setErrorMessage(
         error instanceof ApiError
           ? error.message
-          : 'Erro ao atualizar o status da meta.',
+          : 'Erro ao atualizar o status da tarefa.',
       );
     } finally {
       setBusyGoalId(null);
@@ -120,23 +169,21 @@ export function PdiPage() {
       setErrorMessage(
         error instanceof ApiError
           ? error.message
-          : 'Erro ao remover a meta.',
+          : 'Erro ao remover a tarefa.',
       );
     } finally {
       setBusyGoalId(null);
     }
   }
 
-  const totalCount = goals.length;
-  const pendingCount = goals.filter((g) => g.status === 'PENDENTE').length;
-  const inProgressCount = goals.filter(
-    (g) => g.status === 'EM_ANDAMENTO',
-  ).length;
-  const doneCount = goals.filter((g) => g.status === 'CONCLUIDO').length;
+  const totalGoals = goals.length;
+  const inicianteCount = goals.filter((g) => g.level === 'INICIANTE').length;
+  const medianoCount = goals.filter((g) => g.level === 'MEDIANO').length;
+  const avancadoCount = goals.filter((g) => g.level === 'AVANCADO').length;
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-brand-pink-soft">
             Módulo 01 • Criadores #21078
@@ -145,200 +192,252 @@ export function PdiPage() {
             PDI — Plano de Desenvolvimento Individual
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Acompanhe metas de evolução técnica, liderança, comunicação e gestão.
+            Clique em um membro na tabela para acompanhar seu nível atual e a
+            lista de tarefas por nível (Iniciante, Mediano e Avançado).
           </p>
         </div>
 
-        <div className="w-full sm:w-52">
-          <Select
-            value={statusFilter}
-            onValueChange={(value) =>
-              setStatusFilter(value as PdiStatus | 'ALL')
-            }
-          >
-            <SelectTrigger aria-label="Filtrar metas por status">
-              <SelectValue placeholder="Filtrar por status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Todos os status</SelectItem>
-              <SelectItem value="PENDENTE">Pendentes</SelectItem>
-              <SelectItem value="EM_ANDAMENTO">Em andamento</SelectItem>
-              <SelectItem value="CONCLUIDO">Concluídas</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        {isManagerOrAdmin && (
+          <Button type="button" onClick={() => openCreateDialog()}>
+            <PlusCircle className="h-4 w-4" aria-hidden="true" />
+            Nova tarefa do PDI
+          </Button>
+        )}
       </div>
 
-      <section aria-label="Resumo do PDI" className="grid gap-4 sm:grid-cols-4">
+      <section aria-label="Resumo por nível" className="grid gap-4 sm:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Total de metas</CardDescription>
-            <CardTitle className="text-2xl">{totalCount}</CardTitle>
+            <CardDescription>Total de tarefas</CardDescription>
+            <CardTitle className="text-2xl">{totalGoals}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Pendentes</CardDescription>
-            <CardTitle className="text-2xl text-amber-300">
-              {pendingCount}
-            </CardTitle>
+            <CardDescription>Nível Iniciante</CardDescription>
+            <CardTitle className="text-2xl">{inicianteCount}</CardTitle>
           </CardHeader>
         </Card>
         <Card className="border-accent/35">
           <CardHeader className="pb-2">
-            <CardDescription>Em andamento</CardDescription>
+            <CardDescription>Nível Mediano</CardDescription>
             <CardTitle className="text-2xl text-brand-pink-soft">
-              {inProgressCount}
+              {medianoCount}
             </CardTitle>
           </CardHeader>
         </Card>
         <Card className="border-primary/35">
           <CardHeader className="pb-2">
-            <CardDescription>Concluídas</CardDescription>
-            <CardTitle className="text-2xl text-primary">{doneCount}</CardTitle>
+            <CardDescription>Nível Avançado</CardDescription>
+            <CardTitle className="text-2xl text-primary">
+              {avancadoCount}
+            </CardTitle>
           </CardHeader>
         </Card>
       </section>
 
-      {isManagerOrAdmin && (
-        <CreatePdiGoalForm
-          memberOptions={memberOptions}
-          onGoalCreated={handleGoalCreated}
-        />
-      )}
-
-      <section aria-label="Lista de metas do PDI" className="space-y-4">
-        {errorMessage && (
-          <Alert variant="destructive">
-            <AlertCircle
-              className="mt-0.5 h-4 w-4 shrink-0"
-              aria-hidden="true"
-            />
-            <span>{errorMessage}</span>
-          </Alert>
-        )}
-
-        {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            <Skeleton className="h-44 w-full" />
-            <Skeleton className="h-44 w-full" />
+      <Card>
+        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle>Membros no PDI</CardTitle>
+            <CardDescription>
+              Selecione uma linha para visualizar e atualizar as tarefas de cada
+              nível.
+            </CardDescription>
           </div>
-        ) : goals.length === 0 ? (
-          <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative w-full sm:w-56">
+              <Search
+                className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Buscar membro..."
+                aria-label="Buscar membro por nome ou área"
+                className="pl-9"
+              />
+            </div>
+
+            <div className="w-full sm:w-48">
+              <Select
+                value={levelFilter}
+                onValueChange={(value) =>
+                  setLevelFilter(value as PdiLevel | 'ALL')
+                }
+              >
+                <SelectTrigger aria-label="Filtrar tabela por nível atual">
+                  <SelectValue placeholder="Filtrar nível" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">Todos os níveis</SelectItem>
+                  <SelectItem value="INICIANTE">Iniciante</SelectItem>
+                  <SelectItem value="MEDIANO">Mediano</SelectItem>
+                  <SelectItem value="AVANCADO">Avançado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          {errorMessage && (
+            <Alert variant="destructive">
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
+              <span>{errorMessage}</span>
+            </Alert>
+          )}
+
+          {isLoading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          ) : filteredRows.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border py-12 text-center">
               <Target
                 className="h-10 w-10 text-primary/70"
                 aria-hidden="true"
               />
               <p className="mt-3 text-base font-medium">
-                Nenhuma meta encontrada no PDI
+                Nenhum membro encontrado
               </p>
               <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                {isManagerOrAdmin
-                  ? 'Use o formulário acima para criar a primeira meta de desenvolvimento individual da equipe.'
-                  : 'Quando um gestor ou admin atribuir uma meta para você, ela aparecerá aqui.'}
+                Ajuste os filtros ou cadastre uma nova tarefa de PDI.
               </p>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {goals.map((goal) => {
-              const isBusy = busyGoalId === goal.id;
-              return (
-                <Card key={goal.id} className="flex flex-col justify-between">
-                  <CardHeader className="space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Badge variant="secondary">
-                        {PDI_PILLAR_LABELS[goal.pillar]}
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Membro</TableHead>
+                  <TableHead>Nível atual</TableHead>
+                  <TableHead>Iniciante</TableHead>
+                  <TableHead>Mediano</TableHead>
+                  <TableHead>Avançado</TableHead>
+                  <TableHead>Progresso</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredRows.map((row) => (
+                  <TableRow
+                    key={row.memberId}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`Abrir PDI de ${row.name}`}
+                    className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    onClick={() => setSelectedMemberId(row.memberId)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setSelectedMemberId(row.memberId);
+                      }
+                    }}
+                  >
+                    <TableCell>
+                      <div>
+                        <p className="font-medium text-foreground">{row.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {row.department ?? 'Sem área definida'}
+                        </p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={getLevelBadgeVariant(row.currentLevel)}>
+                        {PDI_LEVEL_LABELS[row.currentLevel]}
                       </Badge>
-                      <Badge variant={getStatusBadgeVariant(goal.status)}>
-                        {goal.status === 'CONCLUIDO' ? (
-                          <CheckCircle2
-                            className="mr-1 h-3 w-3"
-                            aria-hidden="true"
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {
+                        row.byLevel.INICIANTE.filter(
+                          (g) => g.status === 'CONCLUIDO',
+                        ).length
+                      }
+                      /{row.byLevel.INICIANTE.length}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {
+                        row.byLevel.MEDIANO.filter(
+                          (g) => g.status === 'CONCLUIDO',
+                        ).length
+                      }
+                      /{row.byLevel.MEDIANO.length}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {
+                        row.byLevel.AVANCADO.filter(
+                          (g) => g.status === 'CONCLUIDO',
+                        ).length
+                      }
+                      /{row.byLevel.AVANCADO.length}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="h-2 w-24 overflow-hidden rounded-full bg-secondary">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-primary to-accent"
+                            style={{ width: `${row.progressPercent}%` }}
                           />
-                        ) : (
-                          <Clock className="mr-1 h-3 w-3" aria-hidden="true" />
-                        )}
-                        {PDI_STATUS_LABELS[goal.status]}
-                      </Badge>
-                    </div>
-                    <CardTitle className="text-base">{goal.title}</CardTitle>
-                    <CardDescription className="whitespace-pre-line">
-                      {goal.description}
-                    </CardDescription>
-                  </CardHeader>
-
-                  <CardContent className="space-y-4">
-                    <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                      {goal.member && (
-                        <span className="inline-flex items-center gap-1.5">
-                          <User
-                            className="h-3.5 w-3.5 text-primary"
-                            aria-hidden="true"
-                          />
-                          {goal.member.name}
-                          {goal.member.department
-                            ? ` • ${goal.member.department}`
-                            : ''}
+                        </div>
+                        <span className="text-xs font-medium text-foreground">
+                          {row.completedGoals}/{row.totalGoals}
                         </span>
-                      )}
-                      {goal.dueDate && (
-                        <span className="inline-flex items-center gap-1.5">
-                          <Calendar
-                            className="h-3.5 w-3.5 text-brand-pink-soft"
-                            aria-hidden="true"
-                          />
-                          Prazo:{' '}
-                          {new Date(goal.dueDate).toLocaleDateString('pt-BR')}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 border-t border-border pt-4">
-                      <Select
-                        value={goal.status}
-                        disabled={isBusy}
-                        onValueChange={(value) =>
-                          void handleStatusChange(goal.id, value as PdiStatus)
-                        }
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setSelectedMemberId(row.memberId);
+                        }}
                       >
-                        <SelectTrigger
-                          aria-label={`Atualizar status da meta ${goal.title}`}
-                          className="h-9 max-w-[180px]"
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="PENDENTE">Pendente</SelectItem>
-                          <SelectItem value="EM_ANDAMENTO">
-                            Em andamento
-                          </SelectItem>
-                          <SelectItem value="CONCLUIDO">Concluído</SelectItem>
-                        </SelectContent>
-                      </Select>
+                        Ver tarefas
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
 
-                      {isManagerOrAdmin && (
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          disabled={isBusy}
-                          onClick={() => void handleDelete(goal.id)}
-                          aria-label={`Excluir meta ${goal.title}`}
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          Excluir
-                        </Button>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      <MemberPdiDetailDialog
+        memberRow={selectedMemberRow}
+        open={Boolean(selectedMemberRow)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedMemberId(null);
+        }}
+        isManagerOrAdmin={isManagerOrAdmin}
+        busyGoalId={busyGoalId}
+        onStatusChange={handleStatusChange}
+        onDelete={handleDelete}
+        onAddTaskForMember={(memberId, level) => {
+          openCreateDialog(memberId, level);
+        }}
+      />
+
+      {isManagerOrAdmin && (
+        <CreatePdiGoalDialog
+          open={isCreateDialogOpen}
+          onOpenChange={setIsCreateDialogOpen}
+          memberOptions={memberOptions}
+          defaultMemberId={createDefaultMemberId}
+          defaultLevel={createDefaultLevel}
+          onGoalCreated={handleGoalCreated}
+        />
+      )}
     </div>
   );
 }

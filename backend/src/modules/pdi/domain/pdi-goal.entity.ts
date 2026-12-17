@@ -1,4 +1,4 @@
-import { PdiPillar, PdiStatus } from './pdi.enums';
+import { PdiLevel, PdiPillar, PdiStatus } from './pdi.enums';
 
 export interface PdiGoalMemberSummary {
   id: string;
@@ -10,6 +10,7 @@ export interface PdiGoalProps {
   id: string;
   title: string;
   description: string;
+  level: PdiLevel;
   pillar: PdiPillar;
   status: PdiStatus;
   dueDate: Date | null;
@@ -31,6 +32,7 @@ export class PdiGoal {
   static validateNew(params: {
     title: string;
     description: string;
+    level: PdiLevel;
     pillar: PdiPillar;
     dueDate?: Date | null;
     memberId: string;
@@ -38,6 +40,7 @@ export class PdiGoal {
   }): {
     title: string;
     description: string;
+    level: PdiLevel;
     pillar: PdiPillar;
     status: PdiStatus;
     dueDate: Date | null;
@@ -48,18 +51,19 @@ export class PdiGoal {
     const description = params.description.trim();
 
     if (title.length < 3) {
-      throw new Error('O título da meta de PDI deve ter ao menos 3 caracteres.');
+      throw new Error('O título da tarefa de PDI deve ter ao menos 3 caracteres.');
     }
 
     if (description.length < 5) {
       throw new Error(
-        'A descrição da meta de PDI deve ter ao menos 5 caracteres.',
+        'A descrição da tarefa de PDI deve ter ao menos 5 caracteres.',
       );
     }
 
     return {
       title,
       description,
+      level: params.level,
       pillar: params.pillar,
       status: PdiStatus.PENDENTE,
       dueDate: params.dueDate ?? null,

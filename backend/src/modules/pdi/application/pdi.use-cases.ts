@@ -17,7 +17,7 @@ import {
   PDI_GOAL_REPOSITORY,
   PdiGoalRepository,
 } from '../domain/pdi-goal.repository';
-import { PdiPillar, PdiStatus } from '../domain/pdi.enums';
+import { PdiLevel, PdiPillar, PdiStatus } from '../domain/pdi.enums';
 
 @Injectable()
 export class ListPdiGoalsUseCase {
@@ -28,6 +28,7 @@ export class ListPdiGoalsUseCase {
 
   async execute(params: {
     actor: AuthenticatedUser;
+    level?: PdiLevel;
     status?: PdiStatus;
     pillar?: PdiPillar;
   }): Promise<PdiGoalProps[]> {
@@ -36,6 +37,7 @@ export class ListPdiGoalsUseCase {
 
     const goals = await this.pdiGoalRepository.findAll({
       memberId,
+      level: params.level,
       status: params.status,
       pillar: params.pillar,
     });
@@ -69,6 +71,7 @@ export class CreatePdiGoalUseCase {
     actor: AuthenticatedUser;
     title: string;
     description: string;
+    level: PdiLevel;
     pillar: PdiPillar;
     memberId: string;
     dueDate?: string;
@@ -88,6 +91,7 @@ export class CreatePdiGoalUseCase {
       validData = PdiGoal.validateNew({
         title: params.title,
         description: params.description,
+        level: params.level,
         pillar: params.pillar,
         dueDate: parsedDueDate,
         memberId: params.memberId,
@@ -95,7 +99,7 @@ export class CreatePdiGoalUseCase {
       });
     } catch (error: unknown) {
       const message =
-        error instanceof Error ? error.message : 'Dados da meta inválidos.';
+        error instanceof Error ? error.message : 'Dados da tarefa inválidos.';
       throw new BadRequestException(message);
     }
 
@@ -118,7 +122,7 @@ export class UpdatePdiGoalStatusUseCase {
   }): Promise<PdiGoalProps> {
     const existing = await this.pdiGoalRepository.findById(params.goalId);
     if (!existing) {
-      throw new NotFoundException('Meta de PDI não encontrada.');
+      throw new NotFoundException('Tarefa de PDI não encontrada.');
     }
 
     if (
@@ -126,7 +130,7 @@ export class UpdatePdiGoalStatusUseCase {
       existing.memberId !== params.actor.id
     ) {
       throw new ForbiddenException(
-        'Você só pode atualizar o status das suas próprias metas.',
+        'Você só pode atualizar o status das suas próprias tarefas.',
       );
     }
 
@@ -148,7 +152,7 @@ export class DeletePdiGoalUseCase {
   async execute(goalId: string): Promise<void> {
     const existing = await this.pdiGoalRepository.findById(goalId);
     if (!existing) {
-      throw new NotFoundException('Meta de PDI não encontrada.');
+      throw new NotFoundException('Tarefa de PDI não encontrada.');
     }
     await this.pdiGoalRepository.delete(goalId);
   }

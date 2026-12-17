@@ -37,7 +37,7 @@ import {
   UpdatePdiGoalStatusUseCase,
 } from '../application/pdi.use-cases';
 import { PdiGoalProps } from '../domain/pdi-goal.entity';
-import { PdiPillar, PdiStatus } from '../domain/pdi.enums';
+import { PdiLevel, PdiPillar, PdiStatus } from '../domain/pdi.enums';
 
 export class CreatePdiGoalDto {
   @IsString()
@@ -49,6 +49,11 @@ export class CreatePdiGoalDto {
   @MinLength(5, { message: 'Descrição deve ter pelo menos 5 caracteres.' })
   @MaxLength(1000)
   description: string;
+
+  @IsEnum(PdiLevel, {
+    message: 'Nível deve ser INICIANTE, MEDIANO ou AVANCADO.',
+  })
+  level: PdiLevel;
 
   @IsEnum(PdiPillar, { message: 'Pilar inválido.' })
   pillar: PdiPillar;
@@ -67,6 +72,10 @@ export class UpdatePdiGoalStatusDto {
 }
 
 export class ListPdiQueryDto {
+  @IsOptional()
+  @IsEnum(PdiLevel)
+  level?: PdiLevel;
+
   @IsOptional()
   @IsEnum(PdiStatus)
   status?: PdiStatus;
@@ -94,6 +103,7 @@ export class PdiController {
   ): Promise<PdiGoalProps[]> {
     return this.listPdiGoalsUseCase.execute({
       actor,
+      level: query.level,
       status: query.status,
       pillar: query.pillar,
     });
@@ -115,6 +125,7 @@ export class PdiController {
       actor,
       title: dto.title,
       description: dto.description,
+      level: dto.level,
       pillar: dto.pillar,
       memberId: dto.memberId,
       dueDate: dto.dueDate,

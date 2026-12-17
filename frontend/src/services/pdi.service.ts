@@ -1,17 +1,29 @@
-import { MemberOption, PdiGoal, PdiPillar, PdiStatus } from '@/types/domain';
+import {
+  MemberOption,
+  PdiGoal,
+  PdiLevel,
+  PdiPillar,
+  PdiStatus,
+} from '@/types/domain';
 import { apiRequest } from './api';
 
 export interface CreatePdiGoalPayload {
   title: string;
   description: string;
+  level: PdiLevel;
   pillar: PdiPillar;
   memberId: string;
   dueDate?: string;
 }
 
 export const pdiService = {
-  list(filters?: { status?: PdiStatus; pillar?: PdiPillar }): Promise<PdiGoal[]> {
+  list(filters?: {
+    level?: PdiLevel;
+    status?: PdiStatus;
+    pillar?: PdiPillar;
+  }): Promise<PdiGoal[]> {
     const params = new URLSearchParams();
+    if (filters?.level) params.set('level', filters.level);
     if (filters?.status) params.set('status', filters.status);
     if (filters?.pillar) params.set('pillar', filters.pillar);
     const query = params.toString() ? `?${params.toString()}` : '';

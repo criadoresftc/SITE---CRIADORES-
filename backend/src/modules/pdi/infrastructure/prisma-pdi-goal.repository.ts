@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import {
+  PdiLevel as PrismaLevel,
   PdiPillar as PrismaPillar,
   PdiStatus as PrismaStatus,
   Prisma,
 } from '@prisma/client';
 import { PrismaService } from '../../../shared/infrastructure/prisma.module';
 import { PdiGoal } from '../domain/pdi-goal.entity';
-import { PdiPillar, PdiStatus } from '../domain/pdi.enums';
+import { PdiLevel, PdiPillar, PdiStatus } from '../domain/pdi.enums';
 import {
   CreatePdiGoalPersistenceInput,
   ListPdiGoalsFilter,
@@ -34,6 +35,7 @@ export class PrismaPdiGoalRepository implements PdiGoalRepository {
       id: record.id,
       title: record.title,
       description: record.description,
+      level: record.level as unknown as PdiLevel,
       pillar: record.pillar as unknown as PdiPillar,
       status: record.status as unknown as PdiStatus,
       dueDate: record.dueDate,
@@ -50,6 +52,9 @@ export class PrismaPdiGoalRepository implements PdiGoalRepository {
     const records = await this.prisma.pdiGoal.findMany({
       where: {
         ...(filter.memberId ? { memberId: filter.memberId } : {}),
+        ...(filter.level
+          ? { level: filter.level as unknown as PrismaLevel }
+          : {}),
         ...(filter.status
           ? { status: filter.status as unknown as PrismaStatus }
           : {}),
@@ -77,6 +82,7 @@ export class PrismaPdiGoalRepository implements PdiGoalRepository {
       data: {
         title: data.title,
         description: data.description,
+        level: data.level as unknown as PrismaLevel,
         pillar: data.pillar as unknown as PrismaPillar,
         status: data.status as unknown as PrismaStatus,
         dueDate: data.dueDate,

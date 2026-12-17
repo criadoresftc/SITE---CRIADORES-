@@ -1,3 +1,9 @@
+export enum PdiLevel {
+  INICIANTE = 'INICIANTE',
+  MEDIANO = 'MEDIANO',
+  AVANCADO = 'AVANCADO',
+}
+
 export enum PdiPillar {
   TECNICO = 'TECNICO',
   LIDERANCA = 'LIDERANCA',

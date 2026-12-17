@@ -14,6 +14,12 @@ enum MemberRole {
   MEMBRO
 }
 
+enum PdiLevel {
+  INICIANTE
+  MEDIANO
+  AVANCADO
+}
+
 enum PdiPillar {
   TECNICO
   LIDERANCA
@@ -48,6 +54,7 @@ model PdiGoal {
   id          String    @id @default(uuid())
   title       String
   description String
+  level       PdiLevel  @default(INICIANTE)
   pillar      PdiPillar @default(TECNICO)
   status      PdiStatus @default(PENDENTE)
   dueDate     DateTime? @map("due_date")
@@ -60,6 +67,7 @@ model PdiGoal {
   createdBy Member @relation("CreatedGoals", fields: [createdById], references: [id], onDelete: Restrict)
 
   @@index([memberId])
+  @@index([level])
   @@index([status])
   @@map("pdi_goals")
 }

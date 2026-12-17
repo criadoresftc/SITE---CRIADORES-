@@ -1,5 +1,7 @@
 export type MemberRole = 'ADMIN' | 'GESTOR' | 'MEMBRO';
 
+export type PdiLevel = 'INICIANTE' | 'MEDIANO' | 'AVANCADO';
+
 export type PdiPillar = 'TECNICO' | 'LIDERANCA' | 'COMUNICACAO' | 'GESTAO';
 
 export type PdiStatus = 'PENDENTE' | 'EM_ANDAMENTO' | 'CONCLUIDO';
@@ -39,6 +41,7 @@ export interface PdiGoal {
   id: string;
   title: string;
   description: string;
+  level: PdiLevel;
   pillar: PdiPillar;
   status: PdiStatus;
   dueDate: string | null;
@@ -63,6 +66,14 @@ export const MEMBER_ROLE_LABELS: Record<MemberRole, string> = {
   GESTOR: 'Gestor',
   MEMBRO: 'Membro',
 };
+
+export const PDI_LEVEL_LABELS: Record<PdiLevel, string> = {
+  INICIANTE: 'Iniciante',
+  MEDIANO: 'Mediano',
+  AVANCADO: 'Avançado',
+};
+
+export const PDI_LEVEL_ORDER: PdiLevel[] = ['INICIANTE', 'MEDIANO', 'AVANCADO'];
 
 export const PDI_PILLAR_LABELS: Record<PdiPillar, string> = {
   TECNICO: 'Técnico',
