@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, CheckCircle2, UserPlus } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,13 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { ApiError } from '@/services/api';
 import { membersService } from '@/services/members.service';
 import type { Member } from '@/types/domain';
@@ -43,6 +49,7 @@ export function CreateMemberForm({ onMemberCreated }: CreateMemberFormProps) {
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -97,14 +104,20 @@ export function CreateMemberForm({ onMemberCreated }: CreateMemberFormProps) {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           {errorMessage && (
             <Alert variant="destructive">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
               <span>{errorMessage}</span>
             </Alert>
           )}
 
           {successMessage && (
             <Alert variant="success">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <CheckCircle2
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
               <span>{successMessage}</span>
             </Alert>
           )}
@@ -131,7 +144,9 @@ export function CreateMemberForm({ onMemberCreated }: CreateMemberFormProps) {
                 {...register('email')}
               />
               {errors.email && (
-                <p className="text-xs text-destructive">{errors.email.message}</p>
+                <p className="text-xs text-destructive">
+                  {errors.email.message}
+                </p>
               )}
             </div>
 
@@ -152,18 +167,31 @@ export function CreateMemberForm({ onMemberCreated }: CreateMemberFormProps) {
 
             <div className="space-y-2">
               <Label htmlFor="member-role">Hierarquia / Papel</Label>
-              <Select id="member-role" {...register('role')}>
-                <option value="MEMBRO">Membro</option>
-                <option value="GESTOR">Gestor</option>
-                <option value="ADMIN">Admin</option>
-              </Select>
+              <Controller
+                control={control}
+                name="role"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id="member-role">
+                      <SelectValue placeholder="Selecione o papel" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="MEMBRO">Membro</SelectItem>
+                      <SelectItem value="GESTOR">Gestor</SelectItem>
+                      <SelectItem value="ADMIN">Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
               {errors.role && (
                 <p className="text-xs text-destructive">{errors.role.message}</p>
               )}
             </div>
 
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="member-department">Área / Departamento (opcional)</Label>
+              <Label htmlFor="member-department">
+                Área / Departamento (opcional)
+              </Label>
               <Input
                 id="member-department"
                 placeholder="Ex: Programação, Mecânica, Marketing, Gestão"

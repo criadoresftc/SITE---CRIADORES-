@@ -18,7 +18,13 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Select } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError } from '@/services/api';
@@ -34,9 +40,9 @@ import { CreatePdmGoalForm } from './CreatePdmGoalForm';
 
 function getStatusBadgeVariant(
   status: PdmStatus,
-): 'warning' | 'info' | 'default' {
+): 'warning' | 'pink' | 'default' {
   if (status === 'CONCLUIDO') return 'default';
-  if (status === 'EM_ANDAMENTO') return 'info';
+  if (status === 'EM_ANDAMENTO') return 'pink';
   return 'warning';
 }
 
@@ -132,7 +138,7 @@ export function PdmPage() {
     <div className="space-y-8">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+          <p className="text-xs font-semibold uppercase tracking-widest text-brand-pink-soft">
             Módulo 01 • Criadores #21078
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">
@@ -145,16 +151,20 @@ export function PdmPage() {
 
         <div className="w-full sm:w-52">
           <Select
-            aria-label="Filtrar metas por status"
             value={statusFilter}
-            onChange={(event) =>
-              setStatusFilter(event.target.value as PdmStatus | 'ALL')
+            onValueChange={(value) =>
+              setStatusFilter(value as PdmStatus | 'ALL')
             }
           >
-            <option value="ALL">Todos os status</option>
-            <option value="PENDENTE">Pendentes</option>
-            <option value="EM_ANDAMENTO">Em andamento</option>
-            <option value="CONCLUIDO">Concluídas</option>
+            <SelectTrigger aria-label="Filtrar metas por status">
+              <SelectValue placeholder="Filtrar por status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Todos os status</SelectItem>
+              <SelectItem value="PENDENTE">Pendentes</SelectItem>
+              <SelectItem value="EM_ANDAMENTO">Em andamento</SelectItem>
+              <SelectItem value="CONCLUIDO">Concluídas</SelectItem>
+            </SelectContent>
           </Select>
         </div>
       </div>
@@ -174,15 +184,15 @@ export function PdmPage() {
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="border-accent/35">
           <CardHeader className="pb-2">
             <CardDescription>Em andamento</CardDescription>
-            <CardTitle className="text-2xl text-sky-300">
+            <CardTitle className="text-2xl text-brand-pink-soft">
               {inProgressCount}
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card className="border-primary/30">
+        <Card className="border-primary/35">
           <CardHeader className="pb-2">
             <CardDescription>Concluídas</CardDescription>
             <CardTitle className="text-2xl text-primary">{doneCount}</CardTitle>
@@ -200,7 +210,10 @@ export function PdmPage() {
       <section aria-label="Lista de metas do PDM" className="space-y-4">
         {errorMessage && (
           <Alert variant="destructive">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0"
+              aria-hidden="true"
+            />
             <span>{errorMessage}</span>
           </Alert>
         )}
@@ -213,7 +226,10 @@ export function PdmPage() {
         ) : goals.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-              <Target className="h-10 w-10 text-primary/60" aria-hidden="true" />
+              <Target
+                className="h-10 w-10 text-primary/70"
+                aria-hidden="true"
+              />
               <p className="mt-3 text-base font-medium">
                 Nenhuma meta encontrada no PDM
               </p>
@@ -257,7 +273,10 @@ export function PdmPage() {
                     <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
                       {goal.member && (
                         <span className="inline-flex items-center gap-1.5">
-                          <User className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                          <User
+                            className="h-3.5 w-3.5 text-primary"
+                            aria-hidden="true"
+                          />
                           {goal.member.name}
                           {goal.member.department
                             ? ` • ${goal.member.department}`
@@ -267,7 +286,7 @@ export function PdmPage() {
                       {goal.dueDate && (
                         <span className="inline-flex items-center gap-1.5">
                           <Calendar
-                            className="h-3.5 w-3.5 text-primary"
+                            className="h-3.5 w-3.5 text-brand-pink-soft"
                             aria-hidden="true"
                           />
                           Prazo:{' '}
@@ -278,20 +297,25 @@ export function PdmPage() {
 
                     <div className="flex items-center justify-between gap-2 border-t border-border pt-4">
                       <Select
-                        aria-label={`Atualizar status da meta ${goal.title}`}
                         value={goal.status}
                         disabled={isBusy}
-                        className="h-9 max-w-[180px]"
-                        onChange={(event) =>
-                          void handleStatusChange(
-                            goal.id,
-                            event.target.value as PdmStatus,
-                          )
+                        onValueChange={(value) =>
+                          void handleStatusChange(goal.id, value as PdmStatus)
                         }
                       >
-                        <option value="PENDENTE">Pendente</option>
-                        <option value="EM_ANDAMENTO">Em andamento</option>
-                        <option value="CONCLUIDO">Concluído</option>
+                        <SelectTrigger
+                          aria-label={`Atualizar status da meta ${goal.title}`}
+                          className="h-9 max-w-[180px]"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="PENDENTE">Pendente</SelectItem>
+                          <SelectItem value="EM_ANDAMENTO">
+                            Em andamento
+                          </SelectItem>
+                          <SelectItem value="CONCLUIDO">Concluído</SelectItem>
+                        </SelectContent>
                       </Select>
 
                       {isManagerOrAdmin && (

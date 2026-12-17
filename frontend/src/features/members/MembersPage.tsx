@@ -10,7 +10,13 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Select } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError } from '@/services/api';
@@ -102,14 +108,14 @@ export function MembersPage() {
             <h1 className="text-2xl font-bold tracking-tight">
               Gestão de Membros
             </h1>
-            <Badge>
+            <Badge variant="pink">
               <ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />
               Exclusivo Admin
             </Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Cadastre e gerencie a hierarquia da equipe Criadores #21078
-            (Admin → Gestor → Membro).
+            Cadastre e gerencie a hierarquia da equipe Criadores #21078 (Admin →
+            Gestor → Membro).
           </p>
         </div>
       </div>
@@ -129,7 +135,10 @@ export function MembersPage() {
         <CardContent className="space-y-4">
           {errorMessage && (
             <Alert variant="destructive">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
               <span>{errorMessage}</span>
             </Alert>
           )}
@@ -160,7 +169,7 @@ export function MembersPage() {
                         <p className="font-medium text-foreground">
                           {member.name}
                         </p>
-                        {isSelf && <Badge variant="default">Você</Badge>}
+                        {isSelf && <Badge variant="pink">Você</Badge>}
                         <Badge
                           variant={member.isActive ? 'default' : 'destructive'}
                         >
@@ -175,20 +184,23 @@ export function MembersPage() {
 
                     <div className="flex flex-wrap items-center gap-3">
                       <Select
-                        aria-label={`Alterar papel de ${member.name}`}
                         value={member.role}
                         disabled={isSelf || isBusy}
-                        className="h-9 w-36"
-                        onChange={(event) =>
-                          void handleRoleChange(
-                            member.id,
-                            event.target.value as MemberRole,
-                          )
+                        onValueChange={(value) =>
+                          void handleRoleChange(member.id, value as MemberRole)
                         }
                       >
-                        <option value="ADMIN">Admin</option>
-                        <option value="GESTOR">Gestor</option>
-                        <option value="MEMBRO">Membro</option>
+                        <SelectTrigger
+                          aria-label={`Alterar papel de ${member.name}`}
+                          className="h-9 w-36"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="ADMIN">Admin</SelectItem>
+                          <SelectItem value="GESTOR">Gestor</SelectItem>
+                          <SelectItem value="MEMBRO">Membro</SelectItem>
+                        </SelectContent>
                       </Select>
 
                       <Button

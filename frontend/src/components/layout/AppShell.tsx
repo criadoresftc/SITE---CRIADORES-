@@ -1,43 +1,55 @@
 import { LogOut, ShieldCheck, Target, Users } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { tv } from 'tailwind-variants';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
-import { cn } from '@/lib/utils';
 import { MEMBER_ROLE_LABELS } from '@/types/domain';
+
+const navLinkVariants = tv({
+  base: 'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+  variants: {
+    active: {
+      true: 'bg-primary/15 text-primary border border-primary/30',
+      false: 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+    },
+  },
+});
 
 export function AppShell() {
   const { user, isAdmin, logout } = useAuth();
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <div
+        aria-hidden="true"
+        className="h-1 w-full bg-gradient-to-r from-primary via-accent to-primary"
+      />
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/40 bg-primary/15 text-primary font-bold">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/40 bg-gradient-to-br from-primary/20 to-accent/20 font-bold text-primary">
                 C#
               </div>
               <div>
                 <p className="text-sm font-bold tracking-wide text-foreground">
                   CRIADORES <span className="text-primary">#21078</span>
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-[11px] text-brand-pink-soft">
                   Plataforma Interna
                 </p>
               </div>
             </div>
 
-            <nav aria-label="Navegação principal" className="flex items-center gap-1">
+            <nav
+              aria-label="Navegação principal"
+              className="flex items-center gap-1"
+            >
               <NavLink
                 to="/pdm"
                 className={({ isActive }) =>
-                  cn(
-                    'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                    isActive
-                      ? 'bg-primary/15 text-primary border border-primary/30'
-                      : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
-                  )
+                  navLinkVariants({ active: isActive })
                 }
               >
                 <Target className="h-4 w-4" aria-hidden="true" />
@@ -48,12 +60,7 @@ export function AppShell() {
                 <NavLink
                   to="/membros"
                   className={({ isActive }) =>
-                    cn(
-                      'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                      isActive
-                        ? 'bg-primary/15 text-primary border border-primary/30'
-                        : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
-                    )
+                    navLinkVariants({ active: isActive })
                   }
                 >
                   <Users className="h-4 w-4" aria-hidden="true" />
@@ -73,7 +80,7 @@ export function AppShell() {
                   {user.department ?? user.email}
                 </p>
               </div>
-              <Badge variant={user.role === 'ADMIN' ? 'default' : 'secondary'}>
+              <Badge variant={user.role === 'ADMIN' ? 'pink' : 'secondary'}>
                 {user.role === 'ADMIN' && (
                   <ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />
                 )}

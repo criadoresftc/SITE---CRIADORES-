@@ -61,22 +61,23 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12 overflow-hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(34,197,94,0.14),transparent_55%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_15%,rgba(34,197,94,0.16),transparent_45%),radial-gradient(circle_at_80%_20%,rgba(236,72,153,0.14),transparent_45%)]"
       />
 
       <div className="relative z-10 w-full max-w-md space-y-6">
-        <div className="text-center space-y-2">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 text-lg font-extrabold text-primary shadow-lg shadow-primary/10">
+        <div className="space-y-2 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-primary/40 bg-gradient-to-br from-primary/20 to-accent/25 text-lg font-extrabold text-primary shadow-lg shadow-primary/10">
             C#
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Criadores <span className="text-primary">#21078</span>
           </h1>
           <p className="text-sm text-muted-foreground">
-            Acesse o painel interno e o Projeto de Desenvolvimento dos Membros (PDM).
+            Acesse o painel interno e o Projeto de Desenvolvimento dos Membros (
+            <span className="text-brand-pink-soft font-medium">PDM</span>).
           </p>
         </div>
 
@@ -88,10 +89,17 @@ export function LoginPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              className="space-y-4"
+              noValidate
+            >
               {serverError && (
                 <Alert variant="destructive">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <AlertCircle
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>{serverError}</span>
                 </Alert>
               )}
@@ -113,7 +121,9 @@ export function LoginPage() {
                   />
                 </div>
                 {errors.email && (
-                  <p className="text-xs text-destructive">{errors.email.message}</p>
+                  <p className="text-xs text-destructive">
+                    {errors.email.message}
+                  </p>
                 )}
               </div>
 

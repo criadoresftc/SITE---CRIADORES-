@@ -13,7 +13,7 @@ Plataforma web oficial da equipe **Criadores #21078**, projetada com **NestJS + 
 | **Banco de Dados** | **PostgreSQL** (**Neon**) | Prisma ORM configurado com `DATABASE_POOLING` (pooled) e `DATABASE_UNPOOLING` (migrations) |
 | **Hospedagem** | **Render** | Blueprint pronto em `render.yaml` (Web Service para API + Static Site para Web) |
 | **Frontend** | **React 19** + **Vite** + **TypeScript** | **Tailwind CSS**, componentes **shadcn/ui**, **React Hook Form** + **Zod** |
-| **Identidade Visual** | **Verde & Preto** | Tema escuro de alto contraste (`#09090B` / `#22C55E`) |
+| **Identidade Visual** | **Verde, Preto & Rosa** | Tema escuro de alto contraste (`#09090B` / `#22C55E` / `#EC4899`) |
 
 ---
 

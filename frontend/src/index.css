@@ -13,8 +13,10 @@
   --color-secondary-foreground: #e4e4e7;
   --color-muted: #171a18;
   --color-muted-foreground: #a1a1aa;
-  --color-accent: #14532d;
-  --color-accent-foreground: #dcfce7;
+  --color-accent: #ec4899;
+  --color-accent-foreground: #fdf2f8;
+  --color-brand-pink: #ec4899;
+  --color-brand-pink-soft: #f472b6;
   --color-destructive: #ef4444;
   --color-destructive-foreground: #fafafa;
   --color-border: #222925;

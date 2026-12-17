@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, CheckCircle2, PlusCircle } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -12,9 +12,16 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError } from '@/services/api';
 import { pdmService } from '@/services/pdm.service';
@@ -27,7 +34,7 @@ const createPdmGoalSchema = z.object({
     .min(5, 'A descrição deve ter pelo menos 5 caracteres.'),
   pillar: z.enum(['TECNICO', 'LIDERANCA', 'COMUNICACAO', 'GESTAO']),
   memberId: z.string().uuid('Selecione um membro responsável.'),
-  dueDate: z.string().optional(),
+  dueDate: z.date().optional(),
 });
 
 type CreatePdmGoalFormValues = z.infer<typeof createPdmGoalSchema>;
@@ -48,6 +55,7 @@ export function CreatePdmGoalForm({
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -58,7 +66,7 @@ export function CreatePdmGoalForm({
       description: '',
       pillar: 'TECNICO',
       memberId: '',
-      dueDate: '',
+      dueDate: undefined,
     },
   });
 
@@ -72,7 +80,7 @@ export function CreatePdmGoalForm({
         description: values.description,
         pillar: values.pillar,
         memberId: values.memberId,
-        dueDate: values.dueDate ? new Date(values.dueDate).toISOString() : undefined,
+        dueDate: values.dueDate ? values.dueDate.toISOString() : undefined,
       });
       onGoalCreated(created);
       setSuccessMessage(`Meta "${created.title}" criada no PDM.`);
@@ -102,14 +110,20 @@ export function CreatePdmGoalForm({
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           {errorMessage && (
             <Alert variant="destructive">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
               <span>{errorMessage}</span>
             </Alert>
           )}
 
           {successMessage && (
             <Alert variant="success">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <CheckCircle2
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
               <span>{successMessage}</span>
             </Alert>
           )}
@@ -123,21 +137,33 @@ export function CreatePdmGoalForm({
                 {...register('title')}
               />
               {errors.title && (
-                <p className="text-xs text-destructive">{errors.title.message}</p>
+                <p className="text-xs text-destructive">
+                  {errors.title.message}
+                </p>
               )}
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="pdm-member">Membro responsável</Label>
-              <Select id="pdm-member" {...register('memberId')}>
-                <option value="">Selecione um membro...</option>
-                {memberOptions.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name}
-                    {member.department ? ` (${member.department})` : ''}
-                  </option>
-                ))}
-              </Select>
+              <Controller
+                control={control}
+                name="memberId"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id="pdm-member">
+                      <SelectValue placeholder="Selecione um membro..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {memberOptions.map((member) => (
+                        <SelectItem key={member.id} value={member.id}>
+                          {member.name}
+                          {member.department ? ` (${member.department})` : ''}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
               {errors.memberId && (
                 <p className="text-xs text-destructive">
                   {errors.memberId.message}
@@ -147,16 +173,29 @@ export function CreatePdmGoalForm({
 
             <div className="space-y-2">
               <Label htmlFor="pdm-pillar">Pilar de desenvolvimento</Label>
-              <Select id="pdm-pillar" {...register('pillar')}>
-                <option value="TECNICO">Técnico</option>
-                <option value="LIDERANCA">Liderança</option>
-                <option value="COMUNICACAO">Comunicação</option>
-                <option value="GESTAO">Gestão</option>
-              </Select>
+              <Controller
+                control={control}
+                name="pillar"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id="pdm-pillar">
+                      <SelectValue placeholder="Selecione o pilar" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="TECNICO">Técnico</SelectItem>
+                      <SelectItem value="LIDERANCA">Liderança</SelectItem>
+                      <SelectItem value="COMUNICACAO">Comunicação</SelectItem>
+                      <SelectItem value="GESTAO">Gestão</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
 
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="pdm-description">Descrição e critérios de entrega</Label>
+              <Label htmlFor="pdm-description">
+                Descrição e critérios de entrega
+              </Label>
               <Textarea
                 id="pdm-description"
                 placeholder="Descreva o objetivo prático, entregas esperadas e como será avaliado..."
@@ -171,7 +210,18 @@ export function CreatePdmGoalForm({
 
             <div className="space-y-2">
               <Label htmlFor="pdm-due-date">Prazo (opcional)</Label>
-              <Input id="pdm-due-date" type="date" {...register('dueDate')} />
+              <Controller
+                control={control}
+                name="dueDate"
+                render={({ field }) => (
+                  <DatePicker
+                    id="pdm-due-date"
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Escolher data no calendário"
+                  />
+                )}
+              />
             </div>
           </div>
 
