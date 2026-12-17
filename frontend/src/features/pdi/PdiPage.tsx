@@ -28,29 +28,29 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError } from '@/services/api';
-import { pdmService } from '@/services/pdm.service';
+import { pdiService } from '@/services/pdi.service';
 import {
-  PDM_PILLAR_LABELS,
-  PDM_STATUS_LABELS,
+  PDI_PILLAR_LABELS,
+  PDI_STATUS_LABELS,
   type MemberOption,
-  type PdmGoal,
-  type PdmStatus,
+  type PdiGoal,
+  type PdiStatus,
 } from '@/types/domain';
-import { CreatePdmGoalForm } from './CreatePdmGoalForm';
+import { CreatePdiGoalForm } from './CreatePdiGoalForm';
 
 function getStatusBadgeVariant(
-  status: PdmStatus,
+  status: PdiStatus,
 ): 'warning' | 'pink' | 'default' {
   if (status === 'CONCLUIDO') return 'default';
   if (status === 'EM_ANDAMENTO') return 'pink';
   return 'warning';
 }
 
-export function PdmPage() {
+export function PdiPage() {
   const { isManagerOrAdmin } = useAuth();
-  const [goals, setGoals] = React.useState<PdmGoal[]>([]);
+  const [goals, setGoals] = React.useState<PdiGoal[]>([]);
   const [memberOptions, setMemberOptions] = React.useState<MemberOption[]>([]);
-  const [statusFilter, setStatusFilter] = React.useState<PdmStatus | 'ALL'>(
+  const [statusFilter, setStatusFilter] = React.useState<PdiStatus | 'ALL'>(
     'ALL',
   );
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
@@ -62,10 +62,10 @@ export function PdmPage() {
     setErrorMessage(null);
     try {
       const [goalsData, optionsData] = await Promise.all([
-        pdmService.list(
+        pdiService.list(
           statusFilter === 'ALL' ? undefined : { status: statusFilter },
         ),
-        isManagerOrAdmin ? pdmService.memberOptions() : Promise.resolve([]),
+        isManagerOrAdmin ? pdiService.memberOptions() : Promise.resolve([]),
       ]);
       setGoals(goalsData);
       setMemberOptions(optionsData);
@@ -73,7 +73,7 @@ export function PdmPage() {
       setErrorMessage(
         error instanceof ApiError
           ? error.message
-          : 'Não foi possível carregar os dados do PDM.',
+          : 'Não foi possível carregar os dados do PDI.',
       );
     } finally {
       setIsLoading(false);
@@ -84,18 +84,18 @@ export function PdmPage() {
     void loadData();
   }, [loadData]);
 
-  function handleGoalCreated(goal: PdmGoal): void {
+  function handleGoalCreated(goal: PdiGoal): void {
     setGoals((previous) => [goal, ...previous]);
   }
 
   async function handleStatusChange(
     goalId: string,
-    status: PdmStatus,
+    status: PdiStatus,
   ): Promise<void> {
     setBusyGoalId(goalId);
     setErrorMessage(null);
     try {
-      const updated = await pdmService.updateStatus(goalId, status);
+      const updated = await pdiService.updateStatus(goalId, status);
       setGoals((previous) =>
         previous.map((item) => (item.id === goalId ? updated : item)),
       );
@@ -114,7 +114,7 @@ export function PdmPage() {
     setBusyGoalId(goalId);
     setErrorMessage(null);
     try {
-      await pdmService.remove(goalId);
+      await pdiService.remove(goalId);
       setGoals((previous) => previous.filter((item) => item.id !== goalId));
     } catch (error: unknown) {
       setErrorMessage(
@@ -142,7 +142,7 @@ export function PdmPage() {
             Módulo 01 • Criadores #21078
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">
-            PDM — Projeto de Desenvolvimento dos Membros
+            PDI — Plano de Desenvolvimento Individual
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Acompanhe metas de evolução técnica, liderança, comunicação e gestão.
@@ -153,7 +153,7 @@ export function PdmPage() {
           <Select
             value={statusFilter}
             onValueChange={(value) =>
-              setStatusFilter(value as PdmStatus | 'ALL')
+              setStatusFilter(value as PdiStatus | 'ALL')
             }
           >
             <SelectTrigger aria-label="Filtrar metas por status">
@@ -169,7 +169,7 @@ export function PdmPage() {
         </div>
       </div>
 
-      <section aria-label="Resumo do PDM" className="grid gap-4 sm:grid-cols-4">
+      <section aria-label="Resumo do PDI" className="grid gap-4 sm:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Total de metas</CardDescription>
@@ -201,13 +201,13 @@ export function PdmPage() {
       </section>
 
       {isManagerOrAdmin && (
-        <CreatePdmGoalForm
+        <CreatePdiGoalForm
           memberOptions={memberOptions}
           onGoalCreated={handleGoalCreated}
         />
       )}
 
-      <section aria-label="Lista de metas do PDM" className="space-y-4">
+      <section aria-label="Lista de metas do PDI" className="space-y-4">
         {errorMessage && (
           <Alert variant="destructive">
             <AlertCircle
@@ -231,11 +231,11 @@ export function PdmPage() {
                 aria-hidden="true"
               />
               <p className="mt-3 text-base font-medium">
-                Nenhuma meta encontrada no PDM
+                Nenhuma meta encontrada no PDI
               </p>
               <p className="mt-1 max-w-md text-sm text-muted-foreground">
                 {isManagerOrAdmin
-                  ? 'Use o formulário acima para criar a primeira meta de desenvolvimento da equipe.'
+                  ? 'Use o formulário acima para criar a primeira meta de desenvolvimento individual da equipe.'
                   : 'Quando um gestor ou admin atribuir uma meta para você, ela aparecerá aqui.'}
               </p>
             </CardContent>
@@ -249,7 +249,7 @@ export function PdmPage() {
                   <CardHeader className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <Badge variant="secondary">
-                        {PDM_PILLAR_LABELS[goal.pillar]}
+                        {PDI_PILLAR_LABELS[goal.pillar]}
                       </Badge>
                       <Badge variant={getStatusBadgeVariant(goal.status)}>
                         {goal.status === 'CONCLUIDO' ? (
@@ -260,7 +260,7 @@ export function PdmPage() {
                         ) : (
                           <Clock className="mr-1 h-3 w-3" aria-hidden="true" />
                         )}
-                        {PDM_STATUS_LABELS[goal.status]}
+                        {PDI_STATUS_LABELS[goal.status]}
                       </Badge>
                     </div>
                     <CardTitle className="text-base">{goal.title}</CardTitle>
@@ -300,7 +300,7 @@ export function PdmPage() {
                         value={goal.status}
                         disabled={isBusy}
                         onValueChange={(value) =>
-                          void handleStatusChange(goal.id, value as PdmStatus)
+                          void handleStatusChange(goal.id, value as PdiStatus)
                         }
                       >
                         <SelectTrigger

@@ -14,14 +14,14 @@ enum MemberRole {
   MEMBRO
 }
 
-enum PdmPillar {
+enum PdiPillar {
   TECNICO
   LIDERANCA
   COMUNICACAO
   GESTAO
 }
 
-enum PdmStatus {
+enum PdiStatus {
   PENDENTE
   EM_ANDAMENTO
   CONCLUIDO
@@ -38,18 +38,18 @@ model Member {
   createdAt    DateTime   @default(now()) @map("created_at")
   updatedAt    DateTime   @updatedAt @map("updated_at")
 
-  assignedGoals PdmGoal[] @relation("MemberGoals")
-  createdGoals  PdmGoal[] @relation("CreatedGoals")
+  assignedGoals PdiGoal[] @relation("MemberGoals")
+  createdGoals  PdiGoal[] @relation("CreatedGoals")
 
   @@map("members")
 }
 
-model PdmGoal {
+model PdiGoal {
   id          String    @id @default(uuid())
   title       String
   description String
-  pillar      PdmPillar @default(TECNICO)
-  status      PdmStatus @default(PENDENTE)
+  pillar      PdiPillar @default(TECNICO)
+  status      PdiStatus @default(PENDENTE)
   dueDate     DateTime? @map("due_date")
   memberId    String    @map("member_id")
   createdById String    @map("created_by_id")
@@ -61,5 +61,5 @@ model PdmGoal {
 
   @@index([memberId])
   @@index([status])
-  @@map("pdm_goals")
+  @@map("pdi_goals")
 }

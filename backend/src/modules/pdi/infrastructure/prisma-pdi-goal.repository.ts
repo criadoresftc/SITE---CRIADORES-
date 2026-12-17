@@ -1,19 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import {
-  PdmPillar as PrismaPillar,
-  PdmStatus as PrismaStatus,
+  PdiPillar as PrismaPillar,
+  PdiStatus as PrismaStatus,
   Prisma,
 } from '@prisma/client';
 import { PrismaService } from '../../../shared/infrastructure/prisma.module';
-import { PdmGoal } from '../domain/pdm-goal.entity';
-import { PdmPillar, PdmStatus } from '../domain/pdm.enums';
+import { PdiGoal } from '../domain/pdi-goal.entity';
+import { PdiPillar, PdiStatus } from '../domain/pdi.enums';
 import {
-  CreatePdmGoalPersistenceInput,
-  ListPdmGoalsFilter,
-  PdmGoalRepository,
-} from '../domain/pdm-goal.repository';
+  CreatePdiGoalPersistenceInput,
+  ListPdiGoalsFilter,
+  PdiGoalRepository,
+} from '../domain/pdi-goal.repository';
 
-type PdmGoalWithRelations = Prisma.PdmGoalGetPayload<{
+type PdiGoalWithRelations = Prisma.PdiGoalGetPayload<{
   include: {
     member: { select: { id: true; name: true; department: true } };
     createdBy: { select: { id: true; name: true; department: true } };
@@ -23,19 +23,19 @@ type PdmGoalWithRelations = Prisma.PdmGoalGetPayload<{
 const goalInclude = {
   member: { select: { id: true, name: true, department: true } },
   createdBy: { select: { id: true, name: true, department: true } },
-} satisfies Prisma.PdmGoalInclude;
+} satisfies Prisma.PdiGoalInclude;
 
 @Injectable()
-export class PrismaPdmGoalRepository implements PdmGoalRepository {
+export class PrismaPdiGoalRepository implements PdiGoalRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  private toDomain(record: PdmGoalWithRelations): PdmGoal {
-    return PdmGoal.reconstitute({
+  private toDomain(record: PdiGoalWithRelations): PdiGoal {
+    return PdiGoal.reconstitute({
       id: record.id,
       title: record.title,
       description: record.description,
-      pillar: record.pillar as unknown as PdmPillar,
-      status: record.status as unknown as PdmStatus,
+      pillar: record.pillar as unknown as PdiPillar,
+      status: record.status as unknown as PdiStatus,
       dueDate: record.dueDate,
       memberId: record.memberId,
       createdById: record.createdById,
@@ -46,8 +46,8 @@ export class PrismaPdmGoalRepository implements PdmGoalRepository {
     });
   }
 
-  async findAll(filter: ListPdmGoalsFilter): Promise<PdmGoal[]> {
-    const records = await this.prisma.pdmGoal.findMany({
+  async findAll(filter: ListPdiGoalsFilter): Promise<PdiGoal[]> {
+    const records = await this.prisma.pdiGoal.findMany({
       where: {
         ...(filter.memberId ? { memberId: filter.memberId } : {}),
         ...(filter.status
@@ -64,16 +64,16 @@ export class PrismaPdmGoalRepository implements PdmGoalRepository {
     return records.map((record) => this.toDomain(record));
   }
 
-  async findById(id: string): Promise<PdmGoal | null> {
-    const record = await this.prisma.pdmGoal.findUnique({
+  async findById(id: string): Promise<PdiGoal | null> {
+    const record = await this.prisma.pdiGoal.findUnique({
       where: { id },
       include: goalInclude,
     });
     return record ? this.toDomain(record) : null;
   }
 
-  async create(data: CreatePdmGoalPersistenceInput): Promise<PdmGoal> {
-    const record = await this.prisma.pdmGoal.create({
+  async create(data: CreatePdiGoalPersistenceInput): Promise<PdiGoal> {
+    const record = await this.prisma.pdiGoal.create({
       data: {
         title: data.title,
         description: data.description,
@@ -89,8 +89,8 @@ export class PrismaPdmGoalRepository implements PdmGoalRepository {
     return this.toDomain(record);
   }
 
-  async updateStatus(id: string, status: PdmStatus): Promise<PdmGoal> {
-    const record = await this.prisma.pdmGoal.update({
+  async updateStatus(id: string, status: PdiStatus): Promise<PdiGoal> {
+    const record = await this.prisma.pdiGoal.update({
       where: { id },
       data: { status: status as unknown as PrismaStatus },
       include: goalInclude,
@@ -99,6 +99,6 @@ export class PrismaPdmGoalRepository implements PdmGoalRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await this.prisma.pdmGoal.delete({ where: { id } });
+    await this.prisma.pdiGoal.delete({ where: { id } });
   }
 }

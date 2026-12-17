@@ -14,9 +14,9 @@ Garantir que apenas integrantes autenticados da equipe **Criadores #21078** aces
 | Autenticar-se na plataforma | Sim | Sim | Sim |
 | Consultar próprio perfil (`/auth/me`) | Sim | Sim | Sim |
 | Ver tela e cadastrar/gerenciar membros | **Sim** | Não | Não |
-| Visualizar todas as metas do PDM | Sim | Sim | Não (apenas as próprias) |
-| Criar/excluir metas de PDM | Sim | Sim | Não |
-| Atualizar status de meta do PDM | Sim | Sim | Sim (apenas as próprias) |
+| Visualizar todas as metas do PDI | Sim | Sim | Não (apenas as próprias) |
+| Criar/excluir metas de PDI | Sim | Sim | Não |
+| Atualizar status de meta do PDI | Sim | Sim | Sim (apenas as próprias) |
 
 ## 3. Histórias de Usuário e Critérios de Aceite
 

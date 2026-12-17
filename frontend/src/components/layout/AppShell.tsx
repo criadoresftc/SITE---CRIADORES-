@@ -47,13 +47,13 @@ export function AppShell() {
               className="flex items-center gap-1"
             >
               <NavLink
-                to="/pdm"
+                to="/pdi"
                 className={({ isActive }) =>
                   navLinkVariants({ active: isActive })
                 }
               >
                 <Target className="h-4 w-4" aria-hidden="true" />
-                PDM
+                PDI
               </NavLink>
 
               {isAdmin && (

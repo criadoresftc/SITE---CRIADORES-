@@ -1,11 +1,11 @@
-export enum PdmPillar {
+export enum PdiPillar {
   TECNICO = 'TECNICO',
   LIDERANCA = 'LIDERANCA',
   COMUNICACAO = 'COMUNICACAO',
   GESTAO = 'GESTAO',
 }
 
-export enum PdmStatus {
+export enum PdiStatus {
   PENDENTE = 'PENDENTE',
   EM_ANDAMENTO = 'EM_ANDAMENTO',
   CONCLUIDO = 'CONCLUIDO',

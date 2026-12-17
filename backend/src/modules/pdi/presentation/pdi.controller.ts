@@ -30,16 +30,16 @@ import {
 import { MemberRole } from '../../members/domain/member-role.enum';
 import { MemberOption } from '../../members/domain/member.repository';
 import {
-  CreatePdmGoalUseCase,
-  DeletePdmGoalUseCase,
-  ListPdmGoalsUseCase,
-  ListPdmMemberOptionsUseCase,
-  UpdatePdmGoalStatusUseCase,
-} from '../application/pdm.use-cases';
-import { PdmGoalProps } from '../domain/pdm-goal.entity';
-import { PdmPillar, PdmStatus } from '../domain/pdm.enums';
+  CreatePdiGoalUseCase,
+  DeletePdiGoalUseCase,
+  ListPdiGoalsUseCase,
+  ListPdiMemberOptionsUseCase,
+  UpdatePdiGoalStatusUseCase,
+} from '../application/pdi.use-cases';
+import { PdiGoalProps } from '../domain/pdi-goal.entity';
+import { PdiPillar, PdiStatus } from '../domain/pdi.enums';
 
-export class CreatePdmGoalDto {
+export class CreatePdiGoalDto {
   @IsString()
   @MinLength(3, { message: 'Título deve ter pelo menos 3 caracteres.' })
   @MaxLength(120)
@@ -50,8 +50,8 @@ export class CreatePdmGoalDto {
   @MaxLength(1000)
   description: string;
 
-  @IsEnum(PdmPillar, { message: 'Pilar inválido.' })
-  pillar: PdmPillar;
+  @IsEnum(PdiPillar, { message: 'Pilar inválido.' })
+  pillar: PdiPillar;
 
   @IsUUID('4', { message: 'Selecione um membro válido.' })
   memberId: string;
@@ -61,38 +61,38 @@ export class CreatePdmGoalDto {
   dueDate?: string;
 }
 
-export class UpdatePdmGoalStatusDto {
-  @IsEnum(PdmStatus, { message: 'Status inválido.' })
-  status: PdmStatus;
+export class UpdatePdiGoalStatusDto {
+  @IsEnum(PdiStatus, { message: 'Status inválido.' })
+  status: PdiStatus;
 }
 
-export class ListPdmQueryDto {
+export class ListPdiQueryDto {
   @IsOptional()
-  @IsEnum(PdmStatus)
-  status?: PdmStatus;
+  @IsEnum(PdiStatus)
+  status?: PdiStatus;
 
   @IsOptional()
-  @IsEnum(PdmPillar)
-  pillar?: PdmPillar;
+  @IsEnum(PdiPillar)
+  pillar?: PdiPillar;
 }
 
-@Controller('pdm')
+@Controller('pdi')
 @UseGuards(JwtAuthGuard, RolesGuard)
-export class PdmController {
+export class PdiController {
   constructor(
-    private readonly listPdmGoalsUseCase: ListPdmGoalsUseCase,
-    private readonly listPdmMemberOptionsUseCase: ListPdmMemberOptionsUseCase,
-    private readonly createPdmGoalUseCase: CreatePdmGoalUseCase,
-    private readonly updatePdmGoalStatusUseCase: UpdatePdmGoalStatusUseCase,
-    private readonly deletePdmGoalUseCase: DeletePdmGoalUseCase,
+    private readonly listPdiGoalsUseCase: ListPdiGoalsUseCase,
+    private readonly listPdiMemberOptionsUseCase: ListPdiMemberOptionsUseCase,
+    private readonly createPdiGoalUseCase: CreatePdiGoalUseCase,
+    private readonly updatePdiGoalStatusUseCase: UpdatePdiGoalStatusUseCase,
+    private readonly deletePdiGoalUseCase: DeletePdiGoalUseCase,
   ) {}
 
   @Get()
   async findAll(
     @CurrentUser() actor: AuthenticatedUser,
-    @Query() query: ListPdmQueryDto,
-  ): Promise<PdmGoalProps[]> {
-    return this.listPdmGoalsUseCase.execute({
+    @Query() query: ListPdiQueryDto,
+  ): Promise<PdiGoalProps[]> {
+    return this.listPdiGoalsUseCase.execute({
       actor,
       status: query.status,
       pillar: query.pillar,
@@ -102,16 +102,16 @@ export class PdmController {
   @Get('members-options')
   @Roles(MemberRole.ADMIN, MemberRole.GESTOR)
   async memberOptions(): Promise<MemberOption[]> {
-    return this.listPdmMemberOptionsUseCase.execute();
+    return this.listPdiMemberOptionsUseCase.execute();
   }
 
   @Post()
   @Roles(MemberRole.ADMIN, MemberRole.GESTOR)
   async create(
     @CurrentUser() actor: AuthenticatedUser,
-    @Body() dto: CreatePdmGoalDto,
-  ): Promise<PdmGoalProps> {
-    return this.createPdmGoalUseCase.execute({
+    @Body() dto: CreatePdiGoalDto,
+  ): Promise<PdiGoalProps> {
+    return this.createPdiGoalUseCase.execute({
       actor,
       title: dto.title,
       description: dto.description,
@@ -125,9 +125,9 @@ export class PdmController {
   async updateStatus(
     @CurrentUser() actor: AuthenticatedUser,
     @Param('id') id: string,
-    @Body() dto: UpdatePdmGoalStatusDto,
-  ): Promise<PdmGoalProps> {
-    return this.updatePdmGoalStatusUseCase.execute({
+    @Body() dto: UpdatePdiGoalStatusDto,
+  ): Promise<PdiGoalProps> {
+    return this.updatePdiGoalStatusUseCase.execute({
       actor,
       goalId: id,
       status: dto.status,
@@ -138,6 +138,6 @@ export class PdmController {
   @Roles(MemberRole.ADMIN, MemberRole.GESTOR)
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(@Param('id') id: string): Promise<void> {
-    await this.deletePdmGoalUseCase.execute(id);
+    await this.deletePdiGoalUseCase.execute(id);
   }
 }

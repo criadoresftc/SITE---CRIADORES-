@@ -12,29 +12,29 @@ import {
   MemberOption,
   MemberRepository,
 } from '../../members/domain/member.repository';
-import { PdmGoal, PdmGoalProps } from '../domain/pdm-goal.entity';
+import { PdiGoal, PdiGoalProps } from '../domain/pdi-goal.entity';
 import {
-  PDM_GOAL_REPOSITORY,
-  PdmGoalRepository,
-} from '../domain/pdm-goal.repository';
-import { PdmPillar, PdmStatus } from '../domain/pdm.enums';
+  PDI_GOAL_REPOSITORY,
+  PdiGoalRepository,
+} from '../domain/pdi-goal.repository';
+import { PdiPillar, PdiStatus } from '../domain/pdi.enums';
 
 @Injectable()
-export class ListPdmGoalsUseCase {
+export class ListPdiGoalsUseCase {
   constructor(
-    @Inject(PDM_GOAL_REPOSITORY)
-    private readonly pdmGoalRepository: PdmGoalRepository,
+    @Inject(PDI_GOAL_REPOSITORY)
+    private readonly pdiGoalRepository: PdiGoalRepository,
   ) {}
 
   async execute(params: {
     actor: AuthenticatedUser;
-    status?: PdmStatus;
-    pillar?: PdmPillar;
-  }): Promise<PdmGoalProps[]> {
+    status?: PdiStatus;
+    pillar?: PdiPillar;
+  }): Promise<PdiGoalProps[]> {
     const memberId =
       params.actor.role === MemberRole.MEMBRO ? params.actor.id : undefined;
 
-    const goals = await this.pdmGoalRepository.findAll({
+    const goals = await this.pdiGoalRepository.findAll({
       memberId,
       status: params.status,
       pillar: params.pillar,
@@ -45,7 +45,7 @@ export class ListPdmGoalsUseCase {
 }
 
 @Injectable()
-export class ListPdmMemberOptionsUseCase {
+export class ListPdiMemberOptionsUseCase {
   constructor(
     @Inject(MEMBER_REPOSITORY)
     private readonly memberRepository: MemberRepository,
@@ -57,10 +57,10 @@ export class ListPdmMemberOptionsUseCase {
 }
 
 @Injectable()
-export class CreatePdmGoalUseCase {
+export class CreatePdiGoalUseCase {
   constructor(
-    @Inject(PDM_GOAL_REPOSITORY)
-    private readonly pdmGoalRepository: PdmGoalRepository,
+    @Inject(PDI_GOAL_REPOSITORY)
+    private readonly pdiGoalRepository: PdiGoalRepository,
     @Inject(MEMBER_REPOSITORY)
     private readonly memberRepository: MemberRepository,
   ) {}
@@ -69,10 +69,10 @@ export class CreatePdmGoalUseCase {
     actor: AuthenticatedUser;
     title: string;
     description: string;
-    pillar: PdmPillar;
+    pillar: PdiPillar;
     memberId: string;
     dueDate?: string;
-  }): Promise<PdmGoalProps> {
+  }): Promise<PdiGoalProps> {
     const targetMember = await this.memberRepository.findById(params.memberId);
     if (!targetMember || !targetMember.isActive) {
       throw new NotFoundException('Membro de destino não encontrado ou inativo.');
@@ -83,9 +83,9 @@ export class CreatePdmGoalUseCase {
       throw new BadRequestException('Data limite inválida.');
     }
 
-    let validData: ReturnType<typeof PdmGoal.validateNew>;
+    let validData: ReturnType<typeof PdiGoal.validateNew>;
     try {
-      validData = PdmGoal.validateNew({
+      validData = PdiGoal.validateNew({
         title: params.title,
         description: params.description,
         pillar: params.pillar,
@@ -99,26 +99,26 @@ export class CreatePdmGoalUseCase {
       throw new BadRequestException(message);
     }
 
-    const created = await this.pdmGoalRepository.create(validData);
+    const created = await this.pdiGoalRepository.create(validData);
     return created.toJSON();
   }
 }
 
 @Injectable()
-export class UpdatePdmGoalStatusUseCase {
+export class UpdatePdiGoalStatusUseCase {
   constructor(
-    @Inject(PDM_GOAL_REPOSITORY)
-    private readonly pdmGoalRepository: PdmGoalRepository,
+    @Inject(PDI_GOAL_REPOSITORY)
+    private readonly pdiGoalRepository: PdiGoalRepository,
   ) {}
 
   async execute(params: {
     actor: AuthenticatedUser;
     goalId: string;
-    status: PdmStatus;
-  }): Promise<PdmGoalProps> {
-    const existing = await this.pdmGoalRepository.findById(params.goalId);
+    status: PdiStatus;
+  }): Promise<PdiGoalProps> {
+    const existing = await this.pdiGoalRepository.findById(params.goalId);
     if (!existing) {
-      throw new NotFoundException('Meta de PDM não encontrada.');
+      throw new NotFoundException('Meta de PDI não encontrada.');
     }
 
     if (
@@ -130,7 +130,7 @@ export class UpdatePdmGoalStatusUseCase {
       );
     }
 
-    const updated = await this.pdmGoalRepository.updateStatus(
+    const updated = await this.pdiGoalRepository.updateStatus(
       params.goalId,
       params.status,
     );
@@ -139,17 +139,17 @@ export class UpdatePdmGoalStatusUseCase {
 }
 
 @Injectable()
-export class DeletePdmGoalUseCase {
+export class DeletePdiGoalUseCase {
   constructor(
-    @Inject(PDM_GOAL_REPOSITORY)
-    private readonly pdmGoalRepository: PdmGoalRepository,
+    @Inject(PDI_GOAL_REPOSITORY)
+    private readonly pdiGoalRepository: PdiGoalRepository,
   ) {}
 
   async execute(goalId: string): Promise<void> {
-    const existing = await this.pdmGoalRepository.findById(goalId);
+    const existing = await this.pdiGoalRepository.findById(goalId);
     if (!existing) {
-      throw new NotFoundException('Meta de PDM não encontrada.');
+      throw new NotFoundException('Meta de PDI não encontrada.');
     }
-    await this.pdmGoalRepository.delete(goalId);
+    await this.pdiGoalRepository.delete(goalId);
   }
 }

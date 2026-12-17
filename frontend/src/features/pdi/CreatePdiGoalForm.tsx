@@ -24,10 +24,10 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError } from '@/services/api';
-import { pdmService } from '@/services/pdm.service';
-import type { MemberOption, PdmGoal } from '@/types/domain';
+import { pdiService } from '@/services/pdi.service';
+import type { MemberOption, PdiGoal } from '@/types/domain';
 
-const createPdmGoalSchema = z.object({
+const createPdiGoalSchema = z.object({
   title: z.string().min(3, 'O título deve ter pelo menos 3 caracteres.'),
   description: z
     .string()
@@ -37,17 +37,17 @@ const createPdmGoalSchema = z.object({
   dueDate: z.date().optional(),
 });
 
-type CreatePdmGoalFormValues = z.infer<typeof createPdmGoalSchema>;
+type CreatePdiGoalFormValues = z.infer<typeof createPdiGoalSchema>;
 
-interface CreatePdmGoalFormProps {
+interface CreatePdiGoalFormProps {
   memberOptions: MemberOption[];
-  onGoalCreated: (goal: PdmGoal) => void;
+  onGoalCreated: (goal: PdiGoal) => void;
 }
 
-export function CreatePdmGoalForm({
+export function CreatePdiGoalForm({
   memberOptions,
   onGoalCreated,
-}: CreatePdmGoalFormProps) {
+}: CreatePdiGoalFormProps) {
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [successMessage, setSuccessMessage] = React.useState<string | null>(
     null,
@@ -59,8 +59,8 @@ export function CreatePdmGoalForm({
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<CreatePdmGoalFormValues>({
-    resolver: zodResolver(createPdmGoalSchema),
+  } = useForm<CreatePdiGoalFormValues>({
+    resolver: zodResolver(createPdiGoalSchema),
     defaultValues: {
       title: '',
       description: '',
@@ -70,12 +70,12 @@ export function CreatePdmGoalForm({
     },
   });
 
-  async function onSubmit(values: CreatePdmGoalFormValues): Promise<void> {
+  async function onSubmit(values: CreatePdiGoalFormValues): Promise<void> {
     setErrorMessage(null);
     setSuccessMessage(null);
 
     try {
-      const created = await pdmService.create({
+      const created = await pdiService.create({
         title: values.title,
         description: values.description,
         pillar: values.pillar,
@@ -83,13 +83,13 @@ export function CreatePdmGoalForm({
         dueDate: values.dueDate ? values.dueDate.toISOString() : undefined,
       });
       onGoalCreated(created);
-      setSuccessMessage(`Meta "${created.title}" criada no PDM.`);
+      setSuccessMessage(`Meta "${created.title}" criada no PDI.`);
       reset();
     } catch (error: unknown) {
       setErrorMessage(
         error instanceof ApiError
           ? error.message
-          : 'Erro ao criar meta de PDM.',
+          : 'Erro ao criar meta de PDI.',
       );
     }
   }
@@ -99,11 +99,11 @@ export function CreatePdmGoalForm({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <PlusCircle className="h-5 w-5 text-primary" aria-hidden="true" />
-          Nova meta do PDM
+          Nova meta do PDI
         </CardTitle>
         <CardDescription>
-          Defina uma ação de desenvolvimento técnico ou comportamental para um
-          membro da equipe.
+          Defina uma ação de desenvolvimento individual técnica ou
+          comportamental para um membro da equipe.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -130,9 +130,9 @@ export function CreatePdmGoalForm({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="pdm-title">Título da meta</Label>
+              <Label htmlFor="pdi-title">Título da meta</Label>
               <Input
-                id="pdm-title"
+                id="pdi-title"
                 placeholder="Ex: Dominar arquitetura DDD com NestJS"
                 {...register('title')}
               />
@@ -144,13 +144,13 @@ export function CreatePdmGoalForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="pdm-member">Membro responsável</Label>
+              <Label htmlFor="pdi-member">Membro responsável</Label>
               <Controller
                 control={control}
                 name="memberId"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger id="pdm-member">
+                    <SelectTrigger id="pdi-member">
                       <SelectValue placeholder="Selecione um membro..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -172,13 +172,13 @@ export function CreatePdmGoalForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="pdm-pillar">Pilar de desenvolvimento</Label>
+              <Label htmlFor="pdi-pillar">Pilar de desenvolvimento</Label>
               <Controller
                 control={control}
                 name="pillar"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger id="pdm-pillar">
+                    <SelectTrigger id="pdi-pillar">
                       <SelectValue placeholder="Selecione o pilar" />
                     </SelectTrigger>
                     <SelectContent>
@@ -193,11 +193,11 @@ export function CreatePdmGoalForm({
             </div>
 
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="pdm-description">
+              <Label htmlFor="pdi-description">
                 Descrição e critérios de entrega
               </Label>
               <Textarea
-                id="pdm-description"
+                id="pdi-description"
                 placeholder="Descreva o objetivo prático, entregas esperadas e como será avaliado..."
                 {...register('description')}
               />
@@ -209,13 +209,13 @@ export function CreatePdmGoalForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="pdm-due-date">Prazo (opcional)</Label>
+              <Label htmlFor="pdi-due-date">Prazo (opcional)</Label>
               <Controller
                 control={control}
                 name="dueDate"
                 render={({ field }) => (
                   <DatePicker
-                    id="pdm-due-date"
+                    id="pdi-due-date"
                     value={field.value}
                     onChange={field.onChange}
                     placeholder="Escolher data no calendário"

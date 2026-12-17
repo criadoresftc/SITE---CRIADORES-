@@ -1,8 +1,8 @@
 export type MemberRole = 'ADMIN' | 'GESTOR' | 'MEMBRO';
 
-export type PdmPillar = 'TECNICO' | 'LIDERANCA' | 'COMUNICACAO' | 'GESTAO';
+export type PdiPillar = 'TECNICO' | 'LIDERANCA' | 'COMUNICACAO' | 'GESTAO';
 
-export type PdmStatus = 'PENDENTE' | 'EM_ANDAMENTO' | 'CONCLUIDO';
+export type PdiStatus = 'PENDENTE' | 'EM_ANDAMENTO' | 'CONCLUIDO';
 
 export interface AuthenticatedUser {
   id: string;
@@ -35,12 +35,12 @@ export interface MemberOption {
   role: MemberRole;
 }
 
-export interface PdmGoal {
+export interface PdiGoal {
   id: string;
   title: string;
   description: string;
-  pillar: PdmPillar;
-  status: PdmStatus;
+  pillar: PdiPillar;
+  status: PdiStatus;
   dueDate: string | null;
   memberId: string;
   createdById: string;
@@ -64,14 +64,14 @@ export const MEMBER_ROLE_LABELS: Record<MemberRole, string> = {
   MEMBRO: 'Membro',
 };
 
-export const PDM_PILLAR_LABELS: Record<PdmPillar, string> = {
+export const PDI_PILLAR_LABELS: Record<PdiPillar, string> = {
   TECNICO: 'Técnico',
   LIDERANCA: 'Liderança',
   COMUNICACAO: 'Comunicação',
   GESTAO: 'Gestão',
 };
 
-export const PDM_STATUS_LABELS: Record<PdmStatus, string> = {
+export const PDI_STATUS_LABELS: Record<PdiStatus, string> = {
   PENDENTE: 'Pendente',
   EM_ANDAMENTO: 'Em andamento',
   CONCLUIDO: 'Concluído',

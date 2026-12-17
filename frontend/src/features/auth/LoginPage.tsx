@@ -43,14 +43,14 @@ export function LoginPage() {
   });
 
   if (user) {
-    return <Navigate to="/pdm" replace />;
+    return <Navigate to="/pdi" replace />;
   }
 
   async function onSubmit(values: LoginFormValues): Promise<void> {
     setServerError(null);
     try {
       await login(values);
-      navigate('/pdm', { replace: true });
+      navigate('/pdi', { replace: true });
     } catch (error: unknown) {
       if (error instanceof ApiError) {
         setServerError(error.message);
@@ -76,8 +76,8 @@ export function LoginPage() {
             Criadores <span className="text-primary">#21078</span>
           </h1>
           <p className="text-sm text-muted-foreground">
-            Acesse o painel interno e o Projeto de Desenvolvimento dos Membros (
-            <span className="text-brand-pink-soft font-medium">PDM</span>).
+            Acesse o painel interno e o Plano de Desenvolvimento Individual (
+            <span className="text-brand-pink-soft font-medium">PDI</span>).
           </p>
         </div>
 

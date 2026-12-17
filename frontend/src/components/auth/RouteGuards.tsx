@@ -37,7 +37,7 @@ export function RequireRole({ allowedRoles }: { allowedRoles: MemberRole[] }) {
   }
 
   if (!user || !allowedRoles.includes(user.role)) {
-    return <Navigate to="/pdm" replace />;
+    return <Navigate to="/pdi" replace />;
   }
 
   return <Outlet />;

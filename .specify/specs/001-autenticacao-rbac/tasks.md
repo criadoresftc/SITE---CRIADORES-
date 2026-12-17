@@ -12,7 +12,7 @@
 - [x] T005 Atualizar `.specify/memory/constitution.md` exigindo `shadcn/ui` (Radix + Calendar/Popover/Select) e `tv` (`tailwind-variants`)
 - [x] T006 Instalar `tailwind-variants`, primitivos `@radix-ui/*` (`select`, `popover`, `label`, `slot`) e `react-day-picker` + `date-fns`
 - [x] T007 Refatorar todos os componentes base em `frontend/src/components/ui/` para usar `tv` (`tailwind-variants`) e primitivos `shadcn/ui`
-- [x] T008 Refatorar `LoginPage`, `MembersPage`, `CreateMemberForm`, `PdmPage` e `CreatePdmGoalForm` removendo controles nativos (`<select>`, `<input type="date">`) em favor dos componentes flutuantes do `shadcn/ui`
+- [x] T008 Refatorar `LoginPage`, `MembersPage`, `CreateMemberForm`, `PdiPage` e `CreatePdiGoalForm` removendo controles nativos (`<select>`, `<input type="date">`) em favor dos componentes flutuantes do `shadcn/ui`
 
 ## Fase 3 — Evoluções da Spec 001 (Próximo Ciclo)
 - [ ] T009 Implementar endpoint `PATCH /api/auth/password` (`ChangePasswordUseCase`) para troca de senha do usuário autenticado

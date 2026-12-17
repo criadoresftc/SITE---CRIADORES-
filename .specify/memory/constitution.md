@@ -7,8 +7,8 @@ Este documento define os princípios arquiteturais, técnicos e visuais imutáve
 - **Paleta Oficial:** Verde (`#22C55E` / `#16A34A`), Preto (`#09090B` / `#111315`) e Rosa (`#EC4899` / `#F472B6`) com superfícies neutras escuras de alto contraste e acessibilidade WCAG AA.
 - **Hierarquia Organizacional (RBAC):**
   1. `ADMIN` — Controle total da plataforma. Único papel autorizado a visualizar a tela de Gestão de Membros e cadastrar novos membros.
-  2. `GESTOR` — Acompanha e cria metas de PDM para os membros da equipe. Não tem acesso à tela ou aos endpoints de cadastro de membros.
-  3. `MEMBRO` — Visualiza e atualiza o andamento das suas próprias metas no módulo PDM.
+  2. `GESTOR` — Acompanha e cria metas de PDI para os membros da equipe. Não tem acesso à tela ou aos endpoints de cadastro de membros.
+  3. `MEMBRO` — Visualiza e atualiza o andamento das suas próprias metas no módulo PDI.
 
 ## 2. Arquitetura Backend (NestJS + DDD)
 - Todo módulo de negócio (`Bounded Context`) deve ser isolado em `backend/src/modules/<modulo>/` com 4 camadas:

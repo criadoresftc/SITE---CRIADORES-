@@ -1,45 +1,45 @@
-import { PdmPillar, PdmStatus } from './pdm.enums';
+import { PdiPillar, PdiStatus } from './pdi.enums';
 
-export interface PdmGoalMemberSummary {
+export interface PdiGoalMemberSummary {
   id: string;
   name: string;
   department: string | null;
 }
 
-export interface PdmGoalProps {
+export interface PdiGoalProps {
   id: string;
   title: string;
   description: string;
-  pillar: PdmPillar;
-  status: PdmStatus;
+  pillar: PdiPillar;
+  status: PdiStatus;
   dueDate: Date | null;
   memberId: string;
   createdById: string;
-  member?: PdmGoalMemberSummary;
-  createdBy?: PdmGoalMemberSummary;
+  member?: PdiGoalMemberSummary;
+  createdBy?: PdiGoalMemberSummary;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export class PdmGoal {
-  private constructor(private readonly props: PdmGoalProps) {}
+export class PdiGoal {
+  private constructor(private readonly props: PdiGoalProps) {}
 
-  static reconstitute(props: PdmGoalProps): PdmGoal {
-    return new PdmGoal(props);
+  static reconstitute(props: PdiGoalProps): PdiGoal {
+    return new PdiGoal(props);
   }
 
   static validateNew(params: {
     title: string;
     description: string;
-    pillar: PdmPillar;
+    pillar: PdiPillar;
     dueDate?: Date | null;
     memberId: string;
     createdById: string;
   }): {
     title: string;
     description: string;
-    pillar: PdmPillar;
-    status: PdmStatus;
+    pillar: PdiPillar;
+    status: PdiStatus;
     dueDate: Date | null;
     memberId: string;
     createdById: string;
@@ -48,12 +48,12 @@ export class PdmGoal {
     const description = params.description.trim();
 
     if (title.length < 3) {
-      throw new Error('O título da meta de PDM deve ter ao menos 3 caracteres.');
+      throw new Error('O título da meta de PDI deve ter ao menos 3 caracteres.');
     }
 
     if (description.length < 5) {
       throw new Error(
-        'A descrição da meta de PDM deve ter ao menos 5 caracteres.',
+        'A descrição da meta de PDI deve ter ao menos 5 caracteres.',
       );
     }
 
@@ -61,7 +61,7 @@ export class PdmGoal {
       title,
       description,
       pillar: params.pillar,
-      status: PdmStatus.PENDENTE,
+      status: PdiStatus.PENDENTE,
       dueDate: params.dueDate ?? null,
       memberId: params.memberId,
       createdById: params.createdById,
@@ -76,7 +76,7 @@ export class PdmGoal {
     return this.props.memberId;
   }
 
-  toJSON(): PdmGoalProps {
+  toJSON(): PdiGoalProps {
     return { ...this.props };
   }
 }

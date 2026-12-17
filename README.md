@@ -23,9 +23,9 @@ Plataforma web oficial da equipe **Criadores #21078**, projetada com **NestJS + 
 ADMIN ──▶ GESTOR ──▶ MEMBRO
 ```
 
-- **ADMIN:** Controle total. **Único papel** que visualiza a tela de **Gestão de Membros** (`/membros`) e pode cadastrar novos membros, alterar papéis e ativar/desativar contas. Também gerencia o PDM.
-- **GESTOR:** Acompanha e cria metas no módulo **PDM** para os membros da equipe. Não visualiza nem acessa a tela ou endpoints administrativos de cadastro de membros.
-- **MEMBRO:** Visualiza e atualiza o progresso das suas próprias metas no módulo **PDM**.
+- **ADMIN:** Controle total. **Único papel** que visualiza a tela de **Gestão de Membros** (`/membros`) e pode cadastrar novos membros, alterar papéis e ativar/desativar contas. Também gerencia o PDI.
+- **GESTOR:** Acompanha e cria metas no módulo **PDI** para os membros da equipe. Não visualiza nem acessa a tela ou endpoints administrativos de cadastro de membros.
+- **MEMBRO:** Visualiza e atualiza o progresso das suas próprias metas no módulo **PDI**.
 
 ---
 
@@ -36,7 +36,7 @@ Cada módulo maior da plataforma possui sua própria especificação formal em `
 - [Constituição do Projeto](.specify/memory/constitution.md)
 - [Spec 001 — Autenticação e Controle de Acesso (RBAC)](.specify/specs/001-autenticacao-rbac/spec.md)
 - [Spec 002 — Gestão e Cadastro de Membros (Exclusivo ADMIN)](.specify/specs/002-gestao-membros/spec.md)
-- [Spec 003 — PDM (Projeto de Desenvolvimento dos Membros)](.specify/specs/003-pdm/spec.md)
+- [Spec 003 — PDI (Plano de Desenvolvimento Individual)](.specify/specs/003-pdi/spec.md)
 
 ---
 
@@ -49,7 +49,7 @@ criadores-site/
 │   └── specs/
 │       ├── 001-autenticacao-rbac/spec.md
 │       ├── 002-gestao-membros/spec.md
-│       └── 003-pdm/spec.md
+│       └── 003-pdi/spec.md
 ├── backend/                      # API NestJS com DDD + Prisma (PostgreSQL / Neon)
 │   ├── prisma/
 │   │   ├── schema.prisma
@@ -59,12 +59,12 @@ criadores-site/
 │       └── modules/
 │           ├── auth/             # domain / application / infrastructure / presentation
 │           ├── members/          # domain / application / infrastructure / presentation
-│           └── pdm/              # domain / application / infrastructure / presentation
+│           └── pdi/              # domain / application / infrastructure / presentation
 ├── frontend/                     # React + Vite + TypeScript + Tailwind + shadcn/ui
 │   └── src/
 │       ├── components/ui/        # Componentes base no padrão shadcn/ui
 │       ├── contexts/             # AuthContext
-│       ├── features/             # Módulos (auth, members, pdm)
+│       ├── features/             # Módulos (auth, members, pdi)
 │       ├── services/             # Camada de serviços HTTP isolada
 │       └── types/                # Contratos TypeScript compartilhados
 ├── render.yaml                   # Blueprint de deploy no Render
