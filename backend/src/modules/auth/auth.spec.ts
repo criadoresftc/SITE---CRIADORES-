@@ -71,6 +71,27 @@ class InMemoryMemberRepository implements MemberRepository {
     return member;
   }
 
+  async update(
+    id: string,
+    data: { name: string; role: MemberRole; department: string | null },
+  ): Promise<Member> {
+    const existing = this.members.get(id);
+    if (!existing) throw new Error('Not found');
+    const updated = Member.reconstitute({
+      id: existing.id,
+      name: data.name,
+      email: Email.create(existing.email),
+      passwordHash: existing.passwordHash,
+      role: data.role,
+      department: data.department,
+      isActive: existing.isActive,
+      createdAt: existing.createdAt,
+      updatedAt: new Date(),
+    });
+    this.members.set(id, updated);
+    return updated;
+  }
+
   async updateRole(id: string, role: MemberRole): Promise<Member> {
     const existing = this.members.get(id);
     if (!existing) throw new Error('Not found');

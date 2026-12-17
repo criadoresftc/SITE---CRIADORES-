@@ -115,6 +115,13 @@ class StubMemberRepo implements MemberRepository {
     throw new Error('Not implemented');
   }
 
+  async update(
+    _id: string,
+    _data: { name: string; role: MemberRole; department: string | null },
+  ): Promise<Member> {
+    throw new Error('Not implemented');
+  }
+
   async updateRole(_id: string, _role: MemberRole): Promise<Member> {
     throw new Error('Not implemented');
   }

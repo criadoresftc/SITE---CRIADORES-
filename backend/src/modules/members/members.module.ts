@@ -6,6 +6,7 @@ import {
   ListMembersUseCase,
   ToggleMemberStatusUseCase,
   UpdateMemberRoleUseCase,
+  UpdateMemberUseCase,
 } from './application/member.use-cases';
 import { MEMBER_REPOSITORY } from './domain/member.repository';
 import { PrismaMemberRepository } from './infrastructure/prisma-member.repository';
@@ -24,6 +25,7 @@ import { MembersController } from './presentation/members.controller';
     },
     CreateMemberUseCase,
     ListMembersUseCase,
+    UpdateMemberUseCase,
     UpdateMemberRoleUseCase,
     ToggleMemberStatusUseCase,
   ],

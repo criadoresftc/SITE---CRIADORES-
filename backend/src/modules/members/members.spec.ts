@@ -10,6 +10,7 @@ import {
   CreateMemberUseCase,
   ToggleMemberStatusUseCase,
   UpdateMemberRoleUseCase,
+  UpdateMemberUseCase,
 } from './application/member.use-cases';
 import { Email } from './domain/email.vo';
 import { Member } from './domain/member.entity';
@@ -64,6 +65,27 @@ class InMemoryMemberRepo implements MemberRepository {
     });
     this.items.set(member.id, member);
     return member;
+  }
+
+  async update(
+    id: string,
+    data: { name: string; role: MemberRole; department: string | null },
+  ): Promise<Member> {
+    const existing = this.items.get(id);
+    if (!existing) throw new Error('Not found');
+    const updated = Member.reconstitute({
+      id: existing.id,
+      name: data.name,
+      email: Email.create(existing.email),
+      passwordHash: existing.passwordHash,
+      role: data.role,
+      department: data.department,
+      isActive: existing.isActive,
+      createdAt: existing.createdAt,
+      updatedAt: new Date(),
+    });
+    this.items.set(id, updated);
+    return updated;
   }
 
   async updateRole(id: string, role: MemberRole): Promise<Member> {
@@ -280,6 +302,36 @@ describe('Spec 002 — Gestão e Cadastro de Membros', () => {
         isActive: true,
       });
       assert.equal(reactivated.isActive, true);
+    });
+  });
+
+  describe('UpdateMemberUseCase', () => {
+    it('atualiza nome, área e papel de um membro existente', async () => {
+      const repo = new InMemoryMemberRepo();
+      const createUseCase = new CreateMemberUseCase(
+        repo,
+        new StubPasswordHasher(),
+      );
+      const member = await createUseCase.execute({
+        name: 'Lucas Lima',
+        email: 'lucas@criadores21078.com',
+        password: 'Lucas@123',
+        role: MemberRole.MEMBRO,
+        department: 'Mecânica',
+      });
+
+      const updateUseCase = new UpdateMemberUseCase(repo);
+      const updated = await updateUseCase.execute({
+        targetMemberId: member.id,
+        actorId: 'admin-id',
+        name: 'Lucas Lima Silva',
+        role: MemberRole.GESTOR,
+        department: 'Engenharia',
+      });
+
+      assert.equal(updated.name, 'Lucas Lima Silva');
+      assert.equal(updated.role, MemberRole.GESTOR);
+      assert.equal(updated.department, 'Engenharia');
     });
   });
 });

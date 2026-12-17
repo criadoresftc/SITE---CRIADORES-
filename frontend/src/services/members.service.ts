@@ -9,6 +9,12 @@ export interface CreateMemberPayload {
   department?: string;
 }
 
+export interface UpdateMemberPayload {
+  name: string;
+  role: MemberRole;
+  department?: string;
+}
+
 export const membersService = {
   list(): Promise<Member[]> {
     return apiRequest<Member[]>('/members');
@@ -17,6 +23,13 @@ export const membersService = {
   create(payload: CreateMemberPayload): Promise<Member> {
     return apiRequest<Member>('/members', {
       method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  update(id: string, payload: UpdateMemberPayload): Promise<Member> {
+    return apiRequest<Member>(`/members/${id}`, {
+      method: 'PATCH',
       body: JSON.stringify(payload),
     });
   },

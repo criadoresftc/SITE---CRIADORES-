@@ -8,6 +8,7 @@ import {
   CreateMemberPersistenceInput,
   MemberOption,
   MemberRepository,
+  UpdateMemberPersistenceInput,
 } from '../domain/member.repository';
 
 @Injectable()
@@ -76,6 +77,21 @@ export class PrismaMemberRepository implements MemberRepository {
         role: data.role as unknown as PrismaRole,
         department: data.department,
         isActive: data.isActive,
+      },
+    });
+    return this.toDomain(record);
+  }
+
+  async update(
+    id: string,
+    data: UpdateMemberPersistenceInput,
+  ): Promise<Member> {
+    const record = await this.prisma.member.update({
+      where: { id },
+      data: {
+        name: data.name,
+        role: data.role as unknown as PrismaRole,
+        department: data.department,
       },
     });
     return this.toDomain(record);

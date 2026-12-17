@@ -85,6 +85,52 @@ export class ListMembersUseCase {
 }
 
 @Injectable()
+export class UpdateMemberUseCase {
+  constructor(
+    @Inject(MEMBER_REPOSITORY)
+    private readonly memberRepository: MemberRepository,
+  ) {}
+
+  async execute(params: {
+    targetMemberId: string;
+    actorId: string;
+    name: string;
+    role: MemberRole;
+    department?: string;
+  }): Promise<PublicMemberView> {
+    const cleanName = params.name.trim();
+    if (cleanName.length < 2) {
+      throw new BadRequestException(
+        'O nome do membro deve ter pelo menos 2 caracteres.',
+      );
+    }
+
+    if (
+      params.targetMemberId === params.actorId &&
+      params.role !== MemberRole.ADMIN
+    ) {
+      throw new BadRequestException(
+        'Você não pode remover seu próprio papel de ADMIN.',
+      );
+    }
+
+    const existing = await this.memberRepository.findById(
+      params.targetMemberId,
+    );
+    if (!existing) {
+      throw new NotFoundException('Membro não encontrado.');
+    }
+
+    const updated = await this.memberRepository.update(params.targetMemberId, {
+      name: cleanName,
+      role: params.role,
+      department: params.department?.trim() || null,
+    });
+    return updated.toPublicView();
+  }
+}
+
+@Injectable()
 export class UpdateMemberRoleUseCase {
   constructor(
     @Inject(MEMBER_REPOSITORY)

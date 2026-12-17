@@ -2,7 +2,10 @@ import * as React from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Pencil,
+  Power,
   Search,
+  Settings,
   ShieldCheck,
   UserPlus,
   Users,
@@ -17,6 +20,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -37,8 +48,21 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError } from '@/services/api';
 import { membersService } from '@/services/members.service';
-import type { Member, MemberRole } from '@/types/domain';
+import {
+  MEMBER_ROLE_LABELS,
+  type Member,
+  type MemberRole,
+} from '@/types/domain';
 import { CreateMemberDialog } from './CreateMemberDialog';
+import { EditMemberDialog } from './EditMemberDialog';
+
+function getRoleBadgeVariant(
+  role: MemberRole,
+): 'pink' | 'default' | 'secondary' {
+  if (role === 'ADMIN') return 'pink';
+  if (role === 'GESTOR') return 'default';
+  return 'secondary';
+}
 
 export function MembersPage() {
   const { user } = useAuth();
@@ -52,6 +76,7 @@ export function MembersPage() {
   );
   const [busyMemberId, setBusyMemberId] = React.useState<string | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = React.useState(false);
+  const [editingMember, setEditingMember] = React.useState<Member | null>(null);
 
   const loadMembers = React.useCallback(async () => {
     setIsLoading(true);
@@ -92,27 +117,11 @@ export function MembersPage() {
     setSuccessMessage(`Membro "${member.name}" cadastrado com sucesso.`);
   }
 
-  async function handleRoleChange(
-    memberId: string,
-    role: MemberRole,
-  ): Promise<void> {
-    setBusyMemberId(memberId);
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    try {
-      const updated = await membersService.updateRole(memberId, role);
-      setMembers((previous) =>
-        previous.map((item) => (item.id === memberId ? updated : item)),
-      );
-    } catch (error: unknown) {
-      setErrorMessage(
-        error instanceof ApiError
-          ? error.message
-          : 'Erro ao atualizar o papel do membro.',
-      );
-    } finally {
-      setBusyMemberId(null);
-    }
+  function handleMemberUpdated(updated: Member): void {
+    setMembers((previous) =>
+      previous.map((item) => (item.id === updated.id ? updated : item)),
+    );
+    setSuccessMessage(`Dados de "${updated.name}" atualizados com sucesso.`);
   }
 
   async function handleToggleStatus(member: Member): Promise<void> {
@@ -126,6 +135,11 @@ export function MembersPage() {
       );
       setMembers((previous) =>
         previous.map((item) => (item.id === member.id ? updated : item)),
+      );
+      setSuccessMessage(
+        updated.isActive
+          ? `Membro "${updated.name}" reativado.`
+          : `Membro "${updated.name}" desativado.`,
       );
     } catch (error: unknown) {
       setErrorMessage(
@@ -202,7 +216,8 @@ export function MembersPage() {
               Membros cadastrados ({filteredMembers.length})
             </CardTitle>
             <CardDescription>
-              Ajuste permissões ou ative/desative acessos em tempo real.
+              Use o ícone de engrenagem em cada linha para alterar ou
+              desativar/reativar um membro.
             </CardDescription>
           </div>
 
@@ -279,8 +294,8 @@ export function MembersPage() {
                 <TableRow>
                   <TableHead>Membro</TableHead>
                   <TableHead>Área</TableHead>
-                  <TableHead>Status</TableHead>
                   <TableHead>Papel</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
@@ -308,46 +323,50 @@ export function MembersPage() {
                         {member.department ?? '—'}
                       </TableCell>
                       <TableCell>
+                        <Badge variant={getRoleBadgeVariant(member.role)}>
+                          {MEMBER_ROLE_LABELS[member.role]}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
                         <Badge
                           variant={member.isActive ? 'default' : 'destructive'}
                         >
                           {member.isActive ? 'Ativo' : 'Inativo'}
                         </Badge>
                       </TableCell>
-                      <TableCell>
-                        <Select
-                          value={member.role}
-                          disabled={isSelf || isBusy}
-                          onValueChange={(value) =>
-                            void handleRoleChange(
-                              member.id,
-                              value as MemberRole,
-                            )
-                          }
-                        >
-                          <SelectTrigger
-                            aria-label={`Alterar papel de ${member.name}`}
-                            className="h-9 w-32"
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="ADMIN">Admin</SelectItem>
-                            <SelectItem value="GESTOR">Gestor</SelectItem>
-                            <SelectItem value="MEMBRO">Membro</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          type="button"
-                          variant={member.isActive ? 'outline' : 'secondary'}
-                          size="sm"
-                          disabled={isSelf || isBusy}
-                          onClick={() => void handleToggleStatus(member)}
-                        >
-                          {member.isActive ? 'Desativar' : 'Reativar'}
-                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              disabled={isBusy}
+                              aria-label={`Ações para ${member.name}`}
+                              title={`Ações para ${member.name}`}
+                            >
+                              <Settings className="h-4 w-4 text-muted-foreground transition-transform duration-200 hover:rotate-45 hover:text-primary" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent>
+                            <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onSelect={() => setEditingMember(member)}
+                            >
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                              Alterar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={isSelf}
+                              variant={member.isActive ? 'destructive' : 'default'}
+                              onSelect={() => void handleToggleStatus(member)}
+                            >
+                              <Power className="h-4 w-4" aria-hidden="true" />
+                              {member.isActive ? 'Desativar' : 'Reativar'}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   );
@@ -362,6 +381,16 @@ export function MembersPage() {
         open={isCreateDialogOpen}
         onOpenChange={setIsCreateDialogOpen}
         onMemberCreated={handleMemberCreated}
+      />
+
+      <EditMemberDialog
+        member={editingMember}
+        isSelf={editingMember?.id === user?.id}
+        open={Boolean(editingMember)}
+        onOpenChange={(open) => {
+          if (!open) setEditingMember(null);
+        }}
+        onMemberUpdated={handleMemberUpdated}
       />
     </div>
   );
