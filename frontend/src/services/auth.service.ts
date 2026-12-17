@@ -6,6 +6,11 @@ export interface LoginPayload {
   password: string;
 }
 
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export const authService = {
   login(payload: LoginPayload): Promise<LoginResponse> {
     return apiRequest<LoginResponse>('/auth/login', {
@@ -16,5 +21,12 @@ export const authService = {
 
   me(): Promise<AuthenticatedUser> {
     return apiRequest<AuthenticatedUser>('/auth/me');
+  },
+
+  changePassword(payload: ChangePasswordPayload): Promise<void> {
+    return apiRequest<void>('/auth/password', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
   },
 };

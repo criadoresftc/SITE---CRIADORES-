@@ -1,5 +1,6 @@
 import * as React from 'react';
 import {
+  KeyRound,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -12,6 +13,7 @@ import { tv } from 'tailwind-variants';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
+import { ChangePasswordDialog } from '@/features/auth/ChangePasswordDialog';
 import { MEMBER_ROLE_LABELS } from '@/types/domain';
 
 const shellSlots = tv({
@@ -53,6 +55,7 @@ export function AppShell() {
   const [isSidebarOpen, setIsSidebarOpen] = React.useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
   );
+  const [isPasswordDialogOpen, setIsPasswordDialogOpen] = React.useState(false);
 
   const styles = shellSlots({ open: isSidebarOpen });
 
@@ -157,19 +160,36 @@ export function AppShell() {
               </p>
             </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="w-full justify-center"
-              onClick={logout}
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              Sair
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="w-full justify-center"
+                onClick={() => setIsPasswordDialogOpen(true)}
+              >
+                <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                Senha
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full justify-center"
+                onClick={logout}
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                Sair
+              </Button>
+            </div>
           </div>
         )}
       </aside>
+
+      <ChangePasswordDialog
+        open={isPasswordDialogOpen}
+        onOpenChange={setIsPasswordDialogOpen}
+      />
 
       <div className={styles.mainContainer()}>
         {!isSidebarOpen && (

@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { MembersModule } from '../members/members.module';
+import { ChangePasswordUseCase } from './application/change-password.use-case';
 import { LoginUseCase } from './application/login.use-case';
 import { PASSWORD_HASHER } from './domain/auth.types';
 import { BcryptPasswordHasher } from './infrastructure/bcrypt-password-hasher';
@@ -38,6 +39,7 @@ import { RolesGuard } from './presentation/auth.guards';
     JwtStrategy,
     RolesGuard,
     LoginUseCase,
+    ChangePasswordUseCase,
   ],
   exports: [JwtModule, PassportModule, RolesGuard],
 })

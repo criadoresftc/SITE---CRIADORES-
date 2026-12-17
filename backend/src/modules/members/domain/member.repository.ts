@@ -27,4 +27,5 @@ export interface MemberRepository {
   create(data: CreateMemberPersistenceInput): Promise<Member>;
   updateRole(id: string, role: MemberRole): Promise<Member>;
   updateStatus(id: string, isActive: boolean): Promise<Member>;
+  updatePassword(id: string, passwordHash: string): Promise<void>;
 }

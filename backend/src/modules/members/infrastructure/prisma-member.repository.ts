@@ -96,4 +96,11 @@ export class PrismaMemberRepository implements MemberRepository {
     });
     return this.toDomain(record);
   }
+
+  async updatePassword(id: string, passwordHash: string): Promise<void> {
+    await this.prisma.member.update({
+      where: { id },
+      data: { passwordHash },
+    });
+  }
 }
