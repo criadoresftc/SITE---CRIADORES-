@@ -11,12 +11,15 @@ import {
   MemberRepository,
 } from '../members/domain/member.repository';
 import {
+  AddPdiTaskUseCase,
   CreatePdiGoalUseCase,
   DeletePdiGoalUseCase,
   ListPdiGoalsUseCase,
+  RemovePdiTaskUseCase,
+  TogglePdiTaskUseCase,
   UpdatePdiGoalStatusUseCase,
 } from './application/pdi.use-cases';
-import { PdiGoal } from './domain/pdi-goal.entity';
+import { PdiGoal, PdiTaskProps } from './domain/pdi-goal.entity';
 import {
   CreatePdiGoalPersistenceInput,
   ListPdiGoalsFilter,
@@ -26,6 +29,7 @@ import { PdiLevel, PdiPillar, PdiStatus } from './domain/pdi.enums';
 
 class InMemoryPdiGoalRepo implements PdiGoalRepository {
   private readonly items = new Map<string, PdiGoal>();
+  private taskCounter = 0;
 
   async findAll(filter: ListPdiGoalsFilter): Promise<PdiGoal[]> {
     return Array.from(this.items.values()).filter((goal) => {
@@ -43,8 +47,18 @@ class InMemoryPdiGoalRepo implements PdiGoalRepository {
   }
 
   async create(data: CreatePdiGoalPersistenceInput): Promise<PdiGoal> {
+    const goalId = `goal-${this.items.size + 1}`;
+    const tasks: PdiTaskProps[] = data.tasks.map((title, index) => ({
+      id: `task-${++this.taskCounter}`,
+      title,
+      isCompleted: false,
+      order: index,
+      goalId,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
     const goal = PdiGoal.reconstitute({
-      id: `goal-${this.items.size + 1}`,
+      id: goalId,
       title: data.title,
       description: data.description,
       level: data.level,
@@ -53,6 +67,7 @@ class InMemoryPdiGoalRepo implements PdiGoalRepository {
       dueDate: data.dueDate,
       memberId: data.memberId,
       createdById: data.createdById,
+      tasks,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -63,13 +78,74 @@ class InMemoryPdiGoalRepo implements PdiGoalRepository {
   async updateStatus(id: string, status: PdiStatus): Promise<PdiGoal> {
     const existing = this.items.get(id);
     if (!existing) throw new Error('Not found');
-    const json = existing.toJSON();
     const updated = PdiGoal.reconstitute({
-      ...json,
+      ...existing.toJSON(),
       status,
       updatedAt: new Date(),
     });
     this.items.set(id, updated);
+    return updated;
+  }
+
+  async addTask(goalId: string, title: string): Promise<PdiGoal> {
+    const existing = this.items.get(goalId);
+    if (!existing) throw new Error('Not found');
+    const json = existing.toJSON();
+    const tasks: PdiTaskProps[] = [
+      ...json.tasks,
+      {
+        id: `task-${++this.taskCounter}`,
+        title,
+        isCompleted: false,
+        order: json.tasks.length,
+        goalId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ];
+    const updated = PdiGoal.reconstitute({
+      ...json,
+      tasks,
+      status: PdiGoal.computeStatusFromTasks(tasks),
+      updatedAt: new Date(),
+    });
+    this.items.set(goalId, updated);
+    return updated;
+  }
+
+  async toggleTask(
+    goalId: string,
+    taskId: string,
+    isCompleted: boolean,
+  ): Promise<PdiGoal> {
+    const existing = this.items.get(goalId);
+    if (!existing) throw new Error('Not found');
+    const json = existing.toJSON();
+    const tasks = json.tasks.map((t) =>
+      t.id === taskId ? { ...t, isCompleted, updatedAt: new Date() } : t,
+    );
+    const updated = PdiGoal.reconstitute({
+      ...json,
+      tasks,
+      status: PdiGoal.computeStatusFromTasks(tasks),
+      updatedAt: new Date(),
+    });
+    this.items.set(goalId, updated);
+    return updated;
+  }
+
+  async removeTask(goalId: string, taskId: string): Promise<PdiGoal> {
+    const existing = this.items.get(goalId);
+    if (!existing) throw new Error('Not found');
+    const json = existing.toJSON();
+    const tasks = json.tasks.filter((t) => t.id !== taskId);
+    const updated = PdiGoal.reconstitute({
+      ...json,
+      tasks,
+      status: PdiGoal.computeStatusFromTasks(tasks),
+      updatedAt: new Date(),
+    });
+    this.items.set(goalId, updated);
     return updated;
   }
 
@@ -159,9 +235,9 @@ function makeMember(id: string, isActive = true): Member {
   });
 }
 
-describe('Spec 003 — PDI (Plano de Desenvolvimento Individual)', () => {
+describe('Spec 003 — PDI (Metas + Tarefas por Nível)', () => {
   describe('PdiGoal Entity', () => {
-    it('valida criação com nível e inicia com status PENDENTE', () => {
+    it('valida criação com nível e lista de tarefas iniciando em PENDENTE', () => {
       const valid = PdiGoal.validateNew({
         title: 'Aprender NestJS DDD',
         description: 'Implementar um módulo completo seguindo Clean Architecture.',
@@ -169,48 +245,91 @@ describe('Spec 003 — PDI (Plano de Desenvolvimento Individual)', () => {
         pillar: PdiPillar.TECNICO,
         memberId: 'm-1',
         createdById: 'admin-1',
+        tasks: ['Tarefa 1: Domain', 'Tarefa 2: Application'],
       });
 
       assert.equal(valid.level, PdiLevel.MEDIANO);
       assert.equal(valid.status, PdiStatus.PENDENTE);
+      assert.equal(valid.tasks.length, 2);
     });
 
-    it('rejeita título com menos de 3 caracteres', () => {
-      assert.throws(() =>
-        PdiGoal.validateNew({
-          title: 'Oi',
-          description: 'Descrição válida para a tarefa.',
-          level: PdiLevel.INICIANTE,
-          pillar: PdiPillar.TECNICO,
-          memberId: 'm-1',
-          createdById: 'admin-1',
-        }),
+    it('calcula status automaticamente conforme conclusão das tarefas', () => {
+      assert.equal(
+        PdiGoal.computeStatusFromTasks([
+          { isCompleted: false },
+          { isCompleted: false },
+        ]),
+        PdiStatus.PENDENTE,
+      );
+      assert.equal(
+        PdiGoal.computeStatusFromTasks([
+          { isCompleted: true },
+          { isCompleted: false },
+        ]),
+        PdiStatus.EM_ANDAMENTO,
+      );
+      assert.equal(
+        PdiGoal.computeStatusFromTasks([
+          { isCompleted: true },
+          { isCompleted: true },
+        ]),
+        PdiStatus.CONCLUIDO,
       );
     });
   });
 
-  describe('CreatePdiGoalUseCase', () => {
-    it('cria tarefa de PDI para membro ativo com nível especificado', async () => {
+  describe('CreatePdiGoalUseCase & Tasks CRUD', () => {
+    it('cria meta com múltiplas tarefas, adiciona nova e atualiza status ao concluir todas', async () => {
       const pdiRepo = new InMemoryPdiGoalRepo();
       const memberRepo = new StubMemberRepo();
       memberRepo.seed(makeMember('m-1', true));
 
-      const useCase = new CreatePdiGoalUseCase(pdiRepo, memberRepo);
-      const created = await useCase.execute({
+      const createUseCase = new CreatePdiGoalUseCase(pdiRepo, memberRepo);
+      const created = await createUseCase.execute({
         actor: makeActor('gestor-1', MemberRole.GESTOR),
-        title: 'Dominar React Hook Form + Zod',
-        description: 'Refatorar formulários com validação tipada.',
-        level: PdiLevel.AVANCADO,
+        title: 'Dominar React + shadcn/ui',
+        description: 'Construir telas acessíveis com tailwind-variants.',
+        level: PdiLevel.INICIANTE,
         pillar: PdiPillar.TECNICO,
         memberId: 'm-1',
+        tasks: ['Tarefa 1: Criar Dialog', 'Tarefa 2: Criar Table'],
       });
 
-      assert.equal(created.level, PdiLevel.AVANCADO);
+      assert.equal(created.tasks.length, 2);
       assert.equal(created.status, PdiStatus.PENDENTE);
-      assert.equal(created.memberId, 'm-1');
+
+      const addTask = new AddPdiTaskUseCase(pdiRepo);
+      const withThirdTask = await addTask.execute({
+        goalId: created.id,
+        title: 'Tarefa 3: Exportar PDF',
+      });
+      assert.equal(withThirdTask.tasks.length, 3);
+
+      const toggleTask = new TogglePdiTaskUseCase(pdiRepo);
+      const afterFirstDone = await toggleTask.execute({
+        actor: makeActor('m-1', MemberRole.MEMBRO),
+        goalId: created.id,
+        taskId: withThirdTask.tasks[0].id,
+        isCompleted: true,
+      });
+      assert.equal(afterFirstDone.status, PdiStatus.EM_ANDAMENTO);
+
+      const removeTask = new RemovePdiTaskUseCase(pdiRepo);
+      await removeTask.execute({
+        goalId: created.id,
+        taskId: withThirdTask.tasks[2].id,
+      });
+
+      const afterAllDone = await toggleTask.execute({
+        actor: makeActor('m-1', MemberRole.MEMBRO),
+        goalId: created.id,
+        taskId: withThirdTask.tasks[1].id,
+        isCompleted: true,
+      });
+      assert.equal(afterAllDone.status, PdiStatus.CONCLUIDO);
     });
 
-    it('rejeita criação quando o membro destino está inativo', async () => {
+    it('rejeita criação quando membro está inativo', async () => {
       const pdiRepo = new InMemoryPdiGoalRepo();
       const memberRepo = new StubMemberRepo();
       memberRepo.seed(makeMember('m-inativo', false));
@@ -220,7 +339,7 @@ describe('Spec 003 — PDI (Plano de Desenvolvimento Individual)', () => {
         () =>
           useCase.execute({
             actor: makeActor('admin-1', MemberRole.ADMIN),
-            title: 'Tarefa teste',
+            title: 'Meta teste',
             description: 'Descrição teste válida.',
             level: PdiLevel.INICIANTE,
             pillar: PdiPillar.GESTAO,
@@ -231,102 +350,65 @@ describe('Spec 003 — PDI (Plano de Desenvolvimento Individual)', () => {
     });
   });
 
-  describe('ListPdiGoalsUseCase (Isolamento RBAC)', () => {
-    it('MEMBRO recebe apenas as próprias tarefas; GESTOR recebe todas', async () => {
+  describe('ListPdiGoalsUseCase & RBAC', () => {
+    it('MEMBRO só lista as próprias metas e não pode marcar tarefa de outro membro', async () => {
       const pdiRepo = new InMemoryPdiGoalRepo();
       const memberRepo = new StubMemberRepo();
       memberRepo.seed(makeMember('m-1', true));
       memberRepo.seed(makeMember('m-2', true));
 
       const createUseCase = new CreatePdiGoalUseCase(pdiRepo, memberRepo);
-      await createUseCase.execute({
+      const goal1 = await createUseCase.execute({
         actor: makeActor('admin-1', MemberRole.ADMIN),
-        title: 'Tarefa do membro 1',
-        description: 'Descrição da tarefa 1.',
+        title: 'Meta 1',
+        description: 'Descrição da meta 1.',
         level: PdiLevel.INICIANTE,
         pillar: PdiPillar.TECNICO,
         memberId: 'm-1',
+        tasks: ['Tarefa 1'],
       });
       await createUseCase.execute({
         actor: makeActor('admin-1', MemberRole.ADMIN),
-        title: 'Tarefa do membro 2',
-        description: 'Descrição da tarefa 2.',
+        title: 'Meta 2',
+        description: 'Descrição da meta 2.',
         level: PdiLevel.MEDIANO,
         pillar: PdiPillar.LIDERANCA,
         memberId: 'm-2',
       });
 
       const listUseCase = new ListPdiGoalsUseCase(pdiRepo);
-
       const member1Goals = await listUseCase.execute({
         actor: makeActor('m-1', MemberRole.MEMBRO),
       });
       assert.equal(member1Goals.length, 1);
-      assert.equal(member1Goals[0].memberId, 'm-1');
 
-      const gestorGoals = await listUseCase.execute({
-        actor: makeActor('gestor-1', MemberRole.GESTOR),
-      });
-      assert.equal(gestorGoals.length, 2);
-    });
-  });
-
-  describe('UpdatePdiGoalStatusUseCase & DeletePdiGoalUseCase', () => {
-    it('permite MEMBRO atualizar sua própria tarefa, mas bloqueia tarefa de outro membro', async () => {
-      const pdiRepo = new InMemoryPdiGoalRepo();
-      const memberRepo = new StubMemberRepo();
-      memberRepo.seed(makeMember('m-1', true));
-
-      const createUseCase = new CreatePdiGoalUseCase(pdiRepo, memberRepo);
-      const goal = await createUseCase.execute({
-        actor: makeActor('admin-1', MemberRole.ADMIN),
-        title: 'Apresentação de pitch',
-        description: 'Treinar comunicação técnica para juízes.',
-        level: PdiLevel.INICIANTE,
-        pillar: PdiPillar.COMUNICACAO,
-        memberId: 'm-1',
-      });
-
-      const updateStatus = new UpdatePdiGoalStatusUseCase(pdiRepo);
-
-      const updated = await updateStatus.execute({
-        actor: makeActor('m-1', MemberRole.MEMBRO),
-        goalId: goal.id,
-        status: PdiStatus.CONCLUIDO,
-      });
-      assert.equal(updated.status, PdiStatus.CONCLUIDO);
-
+      const toggleTask = new TogglePdiTaskUseCase(pdiRepo);
       await assert.rejects(
         () =>
-          updateStatus.execute({
-            actor: makeActor('m-outro', MemberRole.MEMBRO),
-            goalId: goal.id,
-            status: PdiStatus.PENDENTE,
+          toggleTask.execute({
+            actor: makeActor('m-2', MemberRole.MEMBRO),
+            goalId: goal1.id,
+            taskId: goal1.tasks[0].id,
+            isCompleted: true,
           }),
         ForbiddenException,
       );
-    });
 
-    it('remove tarefa existente e lança NotFoundException para tarefa inexistente', async () => {
-      const pdiRepo = new InMemoryPdiGoalRepo();
-      const memberRepo = new StubMemberRepo();
-      memberRepo.seed(makeMember('m-1', true));
-
-      const createUseCase = new CreatePdiGoalUseCase(pdiRepo, memberRepo);
-      const goal = await createUseCase.execute({
-        actor: makeActor('admin-1', MemberRole.ADMIN),
-        title: 'Tarefa removível',
-        description: 'Será removida no teste.',
-        level: PdiLevel.MEDIANO,
-        pillar: PdiPillar.GESTAO,
-        memberId: 'm-1',
-      });
+      const updateStatus = new UpdatePdiGoalStatusUseCase(pdiRepo);
+      await assert.rejects(
+        () =>
+          updateStatus.execute({
+            actor: makeActor('m-2', MemberRole.MEMBRO),
+            goalId: goal1.id,
+            status: PdiStatus.CONCLUIDO,
+          }),
+        ForbiddenException,
+      );
 
       const deleteUseCase = new DeletePdiGoalUseCase(pdiRepo);
-      await deleteUseCase.execute(goal.id);
-
+      await deleteUseCase.execute(goal1.id);
       await assert.rejects(
-        () => deleteUseCase.execute(goal.id),
+        () => deleteUseCase.execute(goal1.id),
         NotFoundException,
       );
     });

@@ -14,6 +14,7 @@ export interface CreatePdiGoalPayload {
   pillar: PdiPillar;
   memberId: string;
   dueDate?: string;
+  tasks?: string[];
 }
 
 export const pdiService = {
@@ -45,6 +46,30 @@ export const pdiService = {
     return apiRequest<PdiGoal>(`/pdi/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
+    });
+  },
+
+  addTask(goalId: string, title: string): Promise<PdiGoal> {
+    return apiRequest<PdiGoal>(`/pdi/${goalId}/tasks`, {
+      method: 'POST',
+      body: JSON.stringify({ title }),
+    });
+  },
+
+  toggleTask(
+    goalId: string,
+    taskId: string,
+    isCompleted: boolean,
+  ): Promise<PdiGoal> {
+    return apiRequest<PdiGoal>(`/pdi/${goalId}/tasks/${taskId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isCompleted }),
+    });
+  },
+
+  removeTask(goalId: string, taskId: string): Promise<PdiGoal> {
+    return apiRequest<PdiGoal>(`/pdi/${goalId}/tasks/${taskId}`, {
+      method: 'DELETE',
     });
   },
 

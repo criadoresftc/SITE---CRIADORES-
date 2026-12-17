@@ -2,6 +2,7 @@ import * as React from 'react';
 import {
   AlertCircle,
   ChevronRight,
+  FileDown,
   PlusCircle,
   Search,
   Target,
@@ -44,6 +45,7 @@ import {
   type PdiStatus,
 } from '@/types/domain';
 import { CreatePdiGoalDialog } from './CreatePdiGoalDialog';
+import { exportPdiToPdf } from './export-pdi-pdf';
 import { MemberPdiDetailDialog } from './MemberPdiDetailDialog';
 import {
   buildMemberPdiRows,
@@ -127,6 +129,12 @@ export function PdiPage() {
     [memberRows, selectedMemberId],
   );
 
+  function replaceGoalInState(updated: PdiGoal): void {
+    setGoals((previous) =>
+      previous.map((item) => (item.id === updated.id ? updated : item)),
+    );
+  }
+
   function handleGoalCreated(goal: PdiGoal): void {
     setGoals((previous) => [goal, ...previous]);
   }
@@ -145,14 +153,68 @@ export function PdiPage() {
     setErrorMessage(null);
     try {
       const updated = await pdiService.updateStatus(goalId, status);
-      setGoals((previous) =>
-        previous.map((item) => (item.id === goalId ? updated : item)),
-      );
+      replaceGoalInState(updated);
     } catch (error: unknown) {
       setErrorMessage(
         error instanceof ApiError
           ? error.message
-          : 'Erro ao atualizar o status da tarefa.',
+          : 'Erro ao atualizar o status da meta.',
+      );
+    } finally {
+      setBusyGoalId(null);
+    }
+  }
+
+  async function handleAddTask(goalId: string, title: string): Promise<void> {
+    setBusyGoalId(goalId);
+    setErrorMessage(null);
+    try {
+      const updated = await pdiService.addTask(goalId, title);
+      replaceGoalInState(updated);
+    } catch (error: unknown) {
+      setErrorMessage(
+        error instanceof ApiError
+          ? error.message
+          : 'Erro ao adicionar tarefa na meta.',
+      );
+    } finally {
+      setBusyGoalId(null);
+    }
+  }
+
+  async function handleToggleTask(
+    goalId: string,
+    taskId: string,
+    isCompleted: boolean,
+  ): Promise<void> {
+    setBusyGoalId(goalId);
+    setErrorMessage(null);
+    try {
+      const updated = await pdiService.toggleTask(goalId, taskId, isCompleted);
+      replaceGoalInState(updated);
+    } catch (error: unknown) {
+      setErrorMessage(
+        error instanceof ApiError
+          ? error.message
+          : 'Erro ao atualizar tarefa.',
+      );
+    } finally {
+      setBusyGoalId(null);
+    }
+  }
+
+  async function handleRemoveTask(
+    goalId: string,
+    taskId: string,
+  ): Promise<void> {
+    setBusyGoalId(goalId);
+    setErrorMessage(null);
+    try {
+      const updated = await pdiService.removeTask(goalId, taskId);
+      replaceGoalInState(updated);
+    } catch (error: unknown) {
+      setErrorMessage(
+        error instanceof ApiError ? error.message : 'Erro ao remover tarefa.',
       );
     } finally {
       setBusyGoalId(null);
@@ -167,9 +229,7 @@ export function PdiPage() {
       setGoals((previous) => previous.filter((item) => item.id !== goalId));
     } catch (error: unknown) {
       setErrorMessage(
-        error instanceof ApiError
-          ? error.message
-          : 'Erro ao remover a tarefa.',
+        error instanceof ApiError ? error.message : 'Erro ao remover a meta.',
       );
     } finally {
       setBusyGoalId(null);
@@ -192,23 +252,35 @@ export function PdiPage() {
             PDI — Plano de Desenvolvimento Individual
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Clique em um membro na tabela para acompanhar seu nível atual e a
-            lista de tarefas por nível (Iniciante, Mediano e Avançado).
+            Cada nível pode conter múltiplas metas e cada meta possui sua lista
+            de tarefas. Clique em um membro para gerenciar.
           </p>
         </div>
 
-        {isManagerOrAdmin && (
-          <Button type="button" onClick={() => openCreateDialog()}>
-            <PlusCircle className="h-4 w-4" aria-hidden="true" />
-            Nova tarefa do PDI
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isLoading || filteredRows.length === 0}
+            onClick={() => exportPdiToPdf({ rows: filteredRows })}
+          >
+            <FileDown className="h-4 w-4 text-primary" aria-hidden="true" />
+            Exportar PDF
           </Button>
-        )}
+
+          {isManagerOrAdmin && (
+            <Button type="button" onClick={() => openCreateDialog()}>
+              <PlusCircle className="h-4 w-4" aria-hidden="true" />
+              Nova meta do PDI
+            </Button>
+          )}
+        </div>
       </div>
 
       <section aria-label="Resumo por nível" className="grid gap-4 sm:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Total de tarefas</CardDescription>
+            <CardDescription>Total de metas</CardDescription>
             <CardTitle className="text-2xl">{totalGoals}</CardTitle>
           </CardHeader>
         </Card>
@@ -241,8 +313,8 @@ export function PdiPage() {
           <div>
             <CardTitle>Membros no PDI</CardTitle>
             <CardDescription>
-              Selecione uma linha para visualizar e atualizar as tarefas de cada
-              nível.
+              Clique em uma linha para visualizar metas, marcar tarefas ou
+              exportar o PDI individual em PDF.
             </CardDescription>
           </div>
 
@@ -309,7 +381,7 @@ export function PdiPage() {
                 Nenhum membro encontrado
               </p>
               <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                Ajuste os filtros ou cadastre uma nova tarefa de PDI.
+                Ajuste os filtros ou cadastre uma nova meta de PDI.
               </p>
             </div>
           ) : (
@@ -401,7 +473,7 @@ export function PdiPage() {
                           setSelectedMemberId(row.memberId);
                         }}
                       >
-                        Ver tarefas
+                        Ver metas
                         <ChevronRight className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </TableCell>
@@ -422,8 +494,11 @@ export function PdiPage() {
         isManagerOrAdmin={isManagerOrAdmin}
         busyGoalId={busyGoalId}
         onStatusChange={handleStatusChange}
+        onAddTask={handleAddTask}
+        onToggleTask={handleToggleTask}
+        onRemoveTask={handleRemoveTask}
         onDelete={handleDelete}
-        onAddTaskForMember={(memberId, level) => {
+        onAddGoalForMember={(memberId, level) => {
           openCreateDialog(memberId, level);
         }}
       />

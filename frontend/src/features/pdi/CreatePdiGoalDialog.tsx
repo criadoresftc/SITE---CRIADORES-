@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, PlusCircle } from 'lucide-react';
-import { Controller, useForm } from 'react-hook-form';
+import { AlertCircle, ListChecks, Plus, PlusCircle, Trash2 } from 'lucide-react';
+import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -29,14 +29,19 @@ import { pdiService } from '@/services/pdi.service';
 import type { MemberOption, PdiGoal, PdiLevel } from '@/types/domain';
 
 const createPdiGoalSchema = z.object({
-  title: z.string().min(3, 'O título deve ter pelo menos 3 caracteres.'),
+  title: z.string().min(3, 'O título da meta deve ter pelo menos 3 caracteres.'),
   description: z
     .string()
-    .min(5, 'A descrição deve ter pelo menos 5 caracteres.'),
+    .min(5, 'A descrição da meta deve ter pelo menos 5 caracteres.'),
   level: z.enum(['INICIANTE', 'MEDIANO', 'AVANCADO']),
   pillar: z.enum(['TECNICO', 'LIDERANCA', 'COMUNICACAO', 'GESTAO']),
   memberId: z.string().uuid('Selecione um membro responsável.'),
   dueDate: z.date().optional(),
+  tasks: z.array(
+    z.object({
+      title: z.string().max(160),
+    }),
+  ),
 });
 
 type CreatePdiGoalFormValues = z.infer<typeof createPdiGoalSchema>;
@@ -75,7 +80,13 @@ export function CreatePdiGoalDialog({
       pillar: 'TECNICO',
       memberId: defaultMemberId,
       dueDate: undefined,
+      tasks: [{ title: '' }, { title: '' }],
     },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: 'tasks',
   });
 
   React.useEffect(() => {
@@ -88,12 +99,17 @@ export function CreatePdiGoalDialog({
         pillar: 'TECNICO',
         memberId: defaultMemberId,
         dueDate: undefined,
+        tasks: [{ title: '' }, { title: '' }],
       });
     }
   }, [open, defaultMemberId, defaultLevel, reset]);
 
   async function onSubmit(values: CreatePdiGoalFormValues): Promise<void> {
     setErrorMessage(null);
+
+    const validTasks = values.tasks
+      .map((t) => t.title.trim())
+      .filter((t) => t.length > 0);
 
     try {
       const created = await pdiService.create({
@@ -103,6 +119,7 @@ export function CreatePdiGoalDialog({
         pillar: values.pillar,
         memberId: values.memberId,
         dueDate: values.dueDate ? values.dueDate.toISOString() : undefined,
+        tasks: validTasks,
       });
       onGoalCreated(created);
       onOpenChange(false);
@@ -110,22 +127,22 @@ export function CreatePdiGoalDialog({
       setErrorMessage(
         error instanceof ApiError
           ? error.message
-          : 'Erro ao cadastrar tarefa no PDI.',
+          : 'Erro ao cadastrar meta no PDI.',
       );
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <PlusCircle className="h-5 w-5 text-primary" aria-hidden="true" />
-            Cadastrar tarefa no PDI
+            Cadastrar nova meta no PDI
           </DialogTitle>
           <DialogDescription>
-            Defina o nível (Iniciante, Mediano ou Avançado), o membro
-            responsável e os critérios da tarefa.
+            Um nível pode ter várias metas. Defina a meta e adicione quantas
+            tarefas forem necessárias dentro dela.
           </DialogDescription>
         </DialogHeader>
 
@@ -142,7 +159,7 @@ export function CreatePdiGoalDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="pdi-title">Título da tarefa</Label>
+              <Label htmlFor="pdi-title">Título da meta</Label>
               <Input
                 id="pdi-title"
                 placeholder="Ex: Dominar arquitetura DDD com NestJS"
@@ -246,7 +263,7 @@ export function CreatePdiGoalDialog({
               </Label>
               <Textarea
                 id="pdi-description"
-                placeholder="Descreva o objetivo prático, entregas esperadas e como será avaliado..."
+                placeholder="Descreva o objetivo prático da meta e como será avaliada..."
                 {...register('description')}
               />
               {errors.description && (
@@ -254,6 +271,54 @@ export function CreatePdiGoalDialog({
                   {errors.description.message}
                 </p>
               )}
+            </div>
+          </div>
+
+          <div className="space-y-3 rounded-lg border border-border bg-background/50 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ListChecks
+                  className="h-4 w-4 text-brand-pink-soft"
+                  aria-hidden="true"
+                />
+                <Label className="text-sm font-semibold">
+                  Tarefas desta meta ({fields.length})
+                </Label>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => append({ title: '' })}
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Adicionar tarefa
+              </Button>
+            </div>
+
+            <div className="space-y-2">
+              {fields.map((field, index) => (
+                <div key={field.id} className="flex items-center gap-2">
+                  <span className="w-6 shrink-0 text-xs font-medium text-muted-foreground">
+                    #{index + 1}
+                  </span>
+                  <Input
+                    placeholder={`Tarefa ${index + 1} (ex: Estudar documentação, criar PR...)`}
+                    {...register(`tasks.${index}.title`)}
+                  />
+                  {fields.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => remove(index)}
+                      aria-label={`Remover tarefa ${index + 1}`}
+                    >
+                      <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
+                    </Button>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
 
@@ -267,7 +332,7 @@ export function CreatePdiGoalDialog({
             </Button>
             <Button type="submit" disabled={isSubmitting}>
               <PlusCircle className="h-4 w-4" aria-hidden="true" />
-              {isSubmitting ? 'Salvando...' : 'Salvar tarefa'}
+              {isSubmitting ? 'Salvando...' : 'Salvar meta'}
             </Button>
           </DialogFooter>
         </form>

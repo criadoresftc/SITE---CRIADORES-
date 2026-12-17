@@ -12,6 +12,7 @@ export interface CreatePdiGoalPersistenceInput {
   dueDate: Date | null;
   memberId: string;
   createdById: string;
+  tasks: string[];
 }
 
 export interface ListPdiGoalsFilter {
@@ -26,5 +27,12 @@ export interface PdiGoalRepository {
   findById(id: string): Promise<PdiGoal | null>;
   create(data: CreatePdiGoalPersistenceInput): Promise<PdiGoal>;
   updateStatus(id: string, status: PdiStatus): Promise<PdiGoal>;
+  addTask(goalId: string, title: string): Promise<PdiGoal>;
+  toggleTask(
+    goalId: string,
+    taskId: string,
+    isCompleted: boolean,
+  ): Promise<PdiGoal>;
+  removeTask(goalId: string, taskId: string): Promise<PdiGoal>;
   delete(id: string): Promise<void>;
 }

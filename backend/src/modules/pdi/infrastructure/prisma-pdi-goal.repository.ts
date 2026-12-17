@@ -14,17 +14,15 @@ import {
   PdiGoalRepository,
 } from '../domain/pdi-goal.repository';
 
-type PdiGoalWithRelations = Prisma.PdiGoalGetPayload<{
-  include: {
-    member: { select: { id: true; name: true; department: true } };
-    createdBy: { select: { id: true; name: true; department: true } };
-  };
-}>;
-
 const goalInclude = {
   member: { select: { id: true, name: true, department: true } },
   createdBy: { select: { id: true, name: true, department: true } },
+  tasks: { orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] },
 } satisfies Prisma.PdiGoalInclude;
+
+type PdiGoalWithRelations = Prisma.PdiGoalGetPayload<{
+  include: typeof goalInclude;
+}>;
 
 @Injectable()
 export class PrismaPdiGoalRepository implements PdiGoalRepository {
@@ -43,9 +41,32 @@ export class PrismaPdiGoalRepository implements PdiGoalRepository {
       createdById: record.createdById,
       member: record.member,
       createdBy: record.createdBy,
+      tasks: record.tasks.map((task) => ({
+        id: task.id,
+        title: task.title,
+        isCompleted: task.isCompleted,
+        order: task.order,
+        goalId: task.goalId,
+        createdAt: task.createdAt,
+        updatedAt: task.updatedAt,
+      })),
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
     });
+  }
+
+  private async recalculateAndReload(goalId: string): Promise<PdiGoal> {
+    const tasks = await this.prisma.pdiTask.findMany({
+      where: { goalId },
+      select: { isCompleted: true },
+    });
+    const nextStatus = PdiGoal.computeStatusFromTasks(tasks);
+    const updated = await this.prisma.pdiGoal.update({
+      where: { id: goalId },
+      data: { status: nextStatus as unknown as PrismaStatus },
+      include: goalInclude,
+    });
+    return this.toDomain(updated);
   }
 
   async findAll(filter: ListPdiGoalsFilter): Promise<PdiGoal[]> {
@@ -88,6 +109,15 @@ export class PrismaPdiGoalRepository implements PdiGoalRepository {
         dueDate: data.dueDate,
         memberId: data.memberId,
         createdById: data.createdById,
+        tasks:
+          data.tasks.length > 0
+            ? {
+                create: data.tasks.map((taskTitle, index) => ({
+                  title: taskTitle,
+                  order: index,
+                })),
+              }
+            : undefined,
       },
       include: goalInclude,
     });
@@ -102,6 +132,35 @@ export class PrismaPdiGoalRepository implements PdiGoalRepository {
       include: goalInclude,
     });
     return this.toDomain(record);
+  }
+
+  async addTask(goalId: string, title: string): Promise<PdiGoal> {
+    const currentCount = await this.prisma.pdiTask.count({ where: { goalId } });
+    await this.prisma.pdiTask.create({
+      data: {
+        goalId,
+        title,
+        order: currentCount,
+      },
+    });
+    return this.recalculateAndReload(goalId);
+  }
+
+  async toggleTask(
+    goalId: string,
+    taskId: string,
+    isCompleted: boolean,
+  ): Promise<PdiGoal> {
+    await this.prisma.pdiTask.update({
+      where: { id: taskId },
+      data: { isCompleted },
+    });
+    return this.recalculateAndReload(goalId);
+  }
+
+  async removeTask(goalId: string, taskId: string): Promise<PdiGoal> {
+    await this.prisma.pdiTask.delete({ where: { id: taskId } });
+    return this.recalculateAndReload(goalId);
   }
 
   async delete(id: string): Promise<void> {

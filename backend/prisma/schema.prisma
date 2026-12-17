@@ -63,11 +63,27 @@ model PdiGoal {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  member    Member @relation("MemberGoals", fields: [memberId], references: [id], onDelete: Cascade)
-  createdBy Member @relation("CreatedGoals", fields: [createdById], references: [id], onDelete: Restrict)
+  member    Member    @relation("MemberGoals", fields: [memberId], references: [id], onDelete: Cascade)
+  createdBy Member    @relation("CreatedGoals", fields: [createdById], references: [id], onDelete: Restrict)
+  tasks     PdiTask[]
 
   @@index([memberId])
   @@index([level])
   @@index([status])
   @@map("pdi_goals")
+}
+
+model PdiTask {
+  id          String   @id @default(uuid())
+  title       String
+  isCompleted Boolean  @default(false) @map("is_completed")
+  order       Int      @default(0)
+  goalId      String   @map("goal_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  goal PdiGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId])
+  @@map("pdi_tasks")
 }

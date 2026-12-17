@@ -8,16 +8,14 @@
 O **PDI (Plano de Desenvolvimento Individual)** organiza a evolução de cada membro da equipe **Criadores #21078** em **3 níveis progressivos** (`INICIANTE`, `MEDIANO`, `AVANCADO`), cada um com sua lista de tarefas.
 
 ## 2. Regras de Domínio (DDD)
-- **Entidade:** `PdiGoal` (Tarefa do PDI)
-  - `id`: UUID
-  - `title`: string (mínimo 3 caracteres)
-  - `description`: string (mínimo 5 caracteres)
-  - `level`: Enum `PdiLevel` (`INICIANTE` | `MEDIANO` | `AVANCADO`)
-  - `pillar`: Enum `PdiPillar` (`TECNICO` | `LIDERANCA` | `COMUNICACAO` | `GESTAO`)
-  - `status`: Enum `PdiStatus` (`PENDENTE` | `EM_ANDAMENTO` | `CONCLUIDO`)
-  - `dueDate`: Date opcional
-  - `memberId`: UUID (membro responsável)
-  - `createdById`: UUID (quem criou)
+- **Entidade:** `PdiGoal` (Meta do PDI)
+  - Um nível (`INICIANTE`, `MEDIANO`, `AVANCADO`) pode conter **várias metas** para o mesmo membro.
+  - Cada meta possui: `id`, `title`, `description`, `level`, `pillar`, `status`, `dueDate`, `memberId`, `createdById` e **uma lista ordenada de tarefas (`tasks: PdiTask[]`)**.
+- **Sub-entidade:** `PdiTask` (Tarefa da Meta)
+  - `id`: UUID, `title`: string (mínimo 2 caracteres), `isCompleted`: boolean, `order`: int, `goalId`: UUID.
+  - Ao marcar/desmarcar ou adicionar/remover tarefas em uma meta, o `status` da meta é recalculado automaticamente (`PENDENTE` / `EM_ANDAMENTO` / `CONCLUIDO`).
+- **Exportação em PDF:**
+  - Exportar tabela estruturada do PDI (geral ou individual por membro) em arquivo `.pdf` contendo Membro, Nível, Meta, Pilar, Tarefas (`[x]` / `[ ]`), Status e Prazo.
 - **Cálculo de Nível do Membro:**
   - `AVANCADO`: possui tarefa no nível Avançado em andamento/concluída, ou concluiu todas as tarefas de Iniciante e Mediano (havendo ao menos uma em Mediano).
   - `MEDIANO`: possui tarefa no nível Mediano em andamento/concluída, ou concluiu todas as tarefas de Iniciante (havendo ao menos uma em Iniciante).

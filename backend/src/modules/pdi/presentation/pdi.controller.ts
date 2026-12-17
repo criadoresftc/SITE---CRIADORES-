@@ -12,6 +12,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  IsArray,
+  IsBoolean,
   IsDateString,
   IsEnum,
   IsOptional,
@@ -30,10 +32,13 @@ import {
 import { MemberRole } from '../../members/domain/member-role.enum';
 import { MemberOption } from '../../members/domain/member.repository';
 import {
+  AddPdiTaskUseCase,
   CreatePdiGoalUseCase,
   DeletePdiGoalUseCase,
   ListPdiGoalsUseCase,
   ListPdiMemberOptionsUseCase,
+  RemovePdiTaskUseCase,
+  TogglePdiTaskUseCase,
   UpdatePdiGoalStatusUseCase,
 } from '../application/pdi.use-cases';
 import { PdiGoalProps } from '../domain/pdi-goal.entity';
@@ -64,11 +69,28 @@ export class CreatePdiGoalDto {
   @IsOptional()
   @IsDateString({}, { message: 'Informe uma data válida.' })
   dueDate?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  tasks?: string[];
 }
 
 export class UpdatePdiGoalStatusDto {
   @IsEnum(PdiStatus, { message: 'Status inválido.' })
   status: PdiStatus;
+}
+
+export class AddPdiTaskDto {
+  @IsString()
+  @MinLength(2, { message: 'A tarefa deve ter pelo menos 2 caracteres.' })
+  @MaxLength(160)
+  title: string;
+}
+
+export class TogglePdiTaskDto {
+  @IsBoolean()
+  isCompleted: boolean;
 }
 
 export class ListPdiQueryDto {
@@ -93,6 +115,9 @@ export class PdiController {
     private readonly listPdiMemberOptionsUseCase: ListPdiMemberOptionsUseCase,
     private readonly createPdiGoalUseCase: CreatePdiGoalUseCase,
     private readonly updatePdiGoalStatusUseCase: UpdatePdiGoalStatusUseCase,
+    private readonly addPdiTaskUseCase: AddPdiTaskUseCase,
+    private readonly togglePdiTaskUseCase: TogglePdiTaskUseCase,
+    private readonly removePdiTaskUseCase: RemovePdiTaskUseCase,
     private readonly deletePdiGoalUseCase: DeletePdiGoalUseCase,
   ) {}
 
@@ -129,6 +154,7 @@ export class PdiController {
       pillar: dto.pillar,
       memberId: dto.memberId,
       dueDate: dto.dueDate,
+      tasks: dto.tasks,
     });
   }
 
@@ -142,6 +168,45 @@ export class PdiController {
       actor,
       goalId: id,
       status: dto.status,
+    });
+  }
+
+  @Post(':id/tasks')
+  @Roles(MemberRole.ADMIN, MemberRole.GESTOR)
+  async addTask(
+    @Param('id') id: string,
+    @Body() dto: AddPdiTaskDto,
+  ): Promise<PdiGoalProps> {
+    return this.addPdiTaskUseCase.execute({
+      goalId: id,
+      title: dto.title,
+    });
+  }
+
+  @Patch(':id/tasks/:taskId')
+  async toggleTask(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id') id: string,
+    @Param('taskId') taskId: string,
+    @Body() dto: TogglePdiTaskDto,
+  ): Promise<PdiGoalProps> {
+    return this.togglePdiTaskUseCase.execute({
+      actor,
+      goalId: id,
+      taskId,
+      isCompleted: dto.isCompleted,
+    });
+  }
+
+  @Delete(':id/tasks/:taskId')
+  @Roles(MemberRole.ADMIN, MemberRole.GESTOR)
+  async removeTask(
+    @Param('id') id: string,
+    @Param('taskId') taskId: string,
+  ): Promise<PdiGoalProps> {
+    return this.removePdiTaskUseCase.execute({
+      goalId: id,
+      taskId,
     });
   }
 

@@ -37,6 +37,16 @@ export interface MemberOption {
   role: MemberRole;
 }
 
+export interface PdiTask {
+  id: string;
+  title: string;
+  isCompleted: boolean;
+  order: number;
+  goalId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PdiGoal {
   id: string;
   title: string;
@@ -57,6 +67,7 @@ export interface PdiGoal {
     name: string;
     department: string | null;
   };
+  tasks: PdiTask[];
   createdAt: string;
   updatedAt: string;
 }
