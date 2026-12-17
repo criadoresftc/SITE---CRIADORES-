@@ -30,7 +30,7 @@ Permitir que o **ADMIN** da equipe **Criadores #21078** cadastre e gerencie todo
 - **Para** integrá-lo à plataforma Criadores #21078.
 - **Critérios de Aceite:**
   - A rota `/membros` e o item de navegação "Membros" aparecem **exclusivamente** para usuários com `role === 'ADMIN'`.
-  - Se um `GESTOR` ou `MEMBRO` tentar acessar `/membros` pela URL, deve ser redirecionado para `/pdm` (ou exibida tela de acesso negado).
+  - Se um `GESTOR` ou `MEMBRO` tentar acessar `/membros` pela URL, deve ser redirecionado para `/pdi` (ou exibida tela de acesso negado).
   - Se um `GESTOR` ou `MEMBRO` chamar `POST /api/members` ou `GET /api/members`, a API deve retornar `403 Forbidden`.
   - Formulário validado com React Hook Form + Zod (feedback claro de loading, erro e sucesso).
 

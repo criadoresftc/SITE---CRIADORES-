@@ -1,17 +1,18 @@
 import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, CheckCircle2, UserPlus } from 'lucide-react';
+import { AlertCircle, UserPlus } from 'lucide-react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -37,15 +38,18 @@ const createMemberSchema = z.object({
 
 type CreateMemberFormValues = z.infer<typeof createMemberSchema>;
 
-interface CreateMemberFormProps {
+interface CreateMemberDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onMemberCreated: (member: Member) => void;
 }
 
-export function CreateMemberForm({ onMemberCreated }: CreateMemberFormProps) {
+export function CreateMemberDialog({
+  open,
+  onOpenChange,
+  onMemberCreated,
+}: CreateMemberDialogProps) {
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = React.useState<string | null>(
-    null,
-  );
 
   const {
     register,
@@ -64,9 +68,15 @@ export function CreateMemberForm({ onMemberCreated }: CreateMemberFormProps) {
     },
   });
 
+  React.useEffect(() => {
+    if (open) {
+      setErrorMessage(null);
+      reset();
+    }
+  }, [open, reset]);
+
   async function onSubmit(values: CreateMemberFormValues): Promise<void> {
     setErrorMessage(null);
-    setSuccessMessage(null);
 
     try {
       const created = await membersService.create({
@@ -77,8 +87,7 @@ export function CreateMemberForm({ onMemberCreated }: CreateMemberFormProps) {
         department: values.department?.trim() || undefined,
       });
       onMemberCreated(created);
-      setSuccessMessage(`Membro "${created.name}" cadastrado com sucesso.`);
-      reset();
+      onOpenChange(false);
     } catch (error: unknown) {
       if (error instanceof ApiError) {
         setErrorMessage(error.message);
@@ -89,18 +98,19 @@ export function CreateMemberForm({ onMemberCreated }: CreateMemberFormProps) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <UserPlus className="h-5 w-5 text-primary" aria-hidden="true" />
-          Cadastrar novo membro
-        </CardTitle>
-        <CardDescription>
-          Adicione integrantes diretamente na plataforma e defina sua hierarquia
-          (Admin, Gestor ou Membro).
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <UserPlus className="h-5 w-5 text-primary" aria-hidden="true" />
+            Cadastrar novo membro
+          </DialogTitle>
+          <DialogDescription>
+            Adicione um integrante na plataforma Criadores #21078 e defina sua
+            hierarquia (Admin, Gestor ou Membro).
+          </DialogDescription>
+        </DialogHeader>
+
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           {errorMessage && (
             <Alert variant="destructive">
@@ -109,16 +119,6 @@ export function CreateMemberForm({ onMemberCreated }: CreateMemberFormProps) {
                 aria-hidden="true"
               />
               <span>{errorMessage}</span>
-            </Alert>
-          )}
-
-          {successMessage && (
-            <Alert variant="success">
-              <CheckCircle2
-                className="mt-0.5 h-4 w-4 shrink-0"
-                aria-hidden="true"
-              />
-              <span>{successMessage}</span>
             </Alert>
           )}
 
@@ -200,14 +200,21 @@ export function CreateMemberForm({ onMemberCreated }: CreateMemberFormProps) {
             </div>
           </div>
 
-          <div className="flex justify-end">
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancelar
+            </Button>
             <Button type="submit" disabled={isSubmitting}>
               <UserPlus className="h-4 w-4" aria-hidden="true" />
               {isSubmitting ? 'Cadastrando...' : 'Cadastrar membro'}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
-      </CardContent>
-    </Card>
+      </DialogContent>
+    </Dialog>
   );
 }

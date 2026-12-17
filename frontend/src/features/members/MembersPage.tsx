@@ -1,5 +1,12 @@
 import * as React from 'react';
-import { AlertCircle, ShieldCheck, Users } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Search,
+  ShieldCheck,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,6 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -18,18 +26,32 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError } from '@/services/api';
 import { membersService } from '@/services/members.service';
 import type { Member, MemberRole } from '@/types/domain';
-import { CreateMemberForm } from './CreateMemberForm';
+import { CreateMemberDialog } from './CreateMemberDialog';
 
 export function MembersPage() {
   const { user } = useAuth();
   const [members, setMembers] = React.useState<Member[]>([]);
+  const [searchQuery, setSearchQuery] = React.useState<string>('');
+  const [roleFilter, setRoleFilter] = React.useState<MemberRole | 'ALL'>('ALL');
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = React.useState<string | null>(
+    null,
+  );
   const [busyMemberId, setBusyMemberId] = React.useState<string | null>(null);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = React.useState(false);
 
   const loadMembers = React.useCallback(async () => {
     setIsLoading(true);
@@ -52,8 +74,22 @@ export function MembersPage() {
     void loadMembers();
   }, [loadMembers]);
 
+  const filteredMembers = React.useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return members.filter((member) => {
+      const matchesRole = roleFilter === 'ALL' || member.role === roleFilter;
+      const matchesQuery =
+        query.length === 0 ||
+        member.name.toLowerCase().includes(query) ||
+        member.email.toLowerCase().includes(query) ||
+        (member.department?.toLowerCase().includes(query) ?? false);
+      return matchesRole && matchesQuery;
+    });
+  }, [members, roleFilter, searchQuery]);
+
   function handleMemberCreated(member: Member): void {
     setMembers((previous) => [member, ...previous]);
+    setSuccessMessage(`Membro "${member.name}" cadastrado com sucesso.`);
   }
 
   async function handleRoleChange(
@@ -62,6 +98,7 @@ export function MembersPage() {
   ): Promise<void> {
     setBusyMemberId(memberId);
     setErrorMessage(null);
+    setSuccessMessage(null);
     try {
       const updated = await membersService.updateRole(memberId, role);
       setMembers((previous) =>
@@ -81,6 +118,7 @@ export function MembersPage() {
   async function handleToggleStatus(member: Member): Promise<void> {
     setBusyMemberId(member.id);
     setErrorMessage(null);
+    setSuccessMessage(null);
     try {
       const updated = await membersService.updateStatus(
         member.id,
@@ -100,9 +138,15 @@ export function MembersPage() {
     }
   }
 
+  const totalMembers = members.length;
+  const activeMembers = members.filter((m) => m.isActive).length;
+  const leadersCount = members.filter(
+    (m) => m.role === 'ADMIN' || m.role === 'GESTOR',
+  ).length;
+
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">
@@ -118,20 +162,86 @@ export function MembersPage() {
             Gestor → Membro).
           </p>
         </div>
+
+        <Button type="button" onClick={() => setIsCreateDialogOpen(true)}>
+          <UserPlus className="h-4 w-4" aria-hidden="true" />
+          Novo membro
+        </Button>
       </div>
 
-      <CreateMemberForm onMemberCreated={handleMemberCreated} />
+      <section aria-label="Resumo de membros" className="grid gap-4 sm:grid-cols-3">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Total cadastrados</CardDescription>
+            <CardTitle className="text-2xl">{totalMembers}</CardTitle>
+          </CardHeader>
+        </Card>
+        <Card className="border-primary/35">
+          <CardHeader className="pb-2">
+            <CardDescription>Membros ativos</CardDescription>
+            <CardTitle className="text-2xl text-primary">
+              {activeMembers}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card className="border-accent/35">
+          <CardHeader className="pb-2">
+            <CardDescription>Admins e Gestores</CardDescription>
+            <CardTitle className="text-2xl text-brand-pink-soft">
+              {leadersCount}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+      </section>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-primary" aria-hidden="true" />
-            Membros cadastrados ({members.length})
-          </CardTitle>
-          <CardDescription>
-            Ajuste permissões ou ative/desative acessos em tempo real.
-          </CardDescription>
+        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-primary" aria-hidden="true" />
+              Membros cadastrados ({filteredMembers.length})
+            </CardTitle>
+            <CardDescription>
+              Ajuste permissões ou ative/desative acessos em tempo real.
+            </CardDescription>
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative w-full sm:w-56">
+              <Search
+                className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Buscar nome, e-mail ou área..."
+                aria-label="Buscar membros"
+                className="pl-9"
+              />
+            </div>
+
+            <div className="w-full sm:w-44">
+              <Select
+                value={roleFilter}
+                onValueChange={(value) =>
+                  setRoleFilter(value as MemberRole | 'ALL')
+                }
+              >
+                <SelectTrigger aria-label="Filtrar por papel">
+                  <SelectValue placeholder="Filtrar papel" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">Todos os papéis</SelectItem>
+                  <SelectItem value="ADMIN">Admin</SelectItem>
+                  <SelectItem value="GESTOR">Gestor</SelectItem>
+                  <SelectItem value="MEMBRO">Membro</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </CardHeader>
+
         <CardContent className="space-y-4">
           {errorMessage && (
             <Alert variant="destructive">
@@ -143,83 +253,116 @@ export function MembersPage() {
             </Alert>
           )}
 
+          {successMessage && (
+            <Alert variant="success">
+              <CheckCircle2
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
+              <span>{successMessage}</span>
+            </Alert>
+          )}
+
           {isLoading ? (
             <div className="space-y-3">
-              <Skeleton className="h-14 w-full" />
-              <Skeleton className="h-14 w-full" />
-              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
             </div>
-          ) : members.length === 0 ? (
+          ) : filteredMembers.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-              Nenhum membro cadastrado até o momento.
+              Nenhum membro encontrado com os filtros atuais.
             </div>
           ) : (
-            <div className="divide-y divide-border rounded-md border border-border">
-              {members.map((member) => {
-                const isSelf = member.id === user?.id;
-                const isBusy = busyMemberId === member.id;
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Membro</TableHead>
+                  <TableHead>Área</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Papel</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredMembers.map((member) => {
+                  const isSelf = member.id === user?.id;
+                  const isBusy = busyMemberId === member.id;
 
-                return (
-                  <div
-                    key={member.id}
-                    className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium text-foreground">
-                          {member.name}
-                        </p>
-                        {isSelf && <Badge variant="pink">Você</Badge>}
+                  return (
+                    <TableRow key={member.id}>
+                      <TableCell>
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-2">
+                            <p className="font-medium text-foreground">
+                              {member.name}
+                            </p>
+                            {isSelf && <Badge variant="pink">Você</Badge>}
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {member.email}
+                          </p>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {member.department ?? '—'}
+                      </TableCell>
+                      <TableCell>
                         <Badge
                           variant={member.isActive ? 'default' : 'destructive'}
                         >
                           {member.isActive ? 'Ativo' : 'Inativo'}
                         </Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        {member.email}
-                        {member.department ? ` • ${member.department}` : ''}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3">
-                      <Select
-                        value={member.role}
-                        disabled={isSelf || isBusy}
-                        onValueChange={(value) =>
-                          void handleRoleChange(member.id, value as MemberRole)
-                        }
-                      >
-                        <SelectTrigger
-                          aria-label={`Alterar papel de ${member.name}`}
-                          className="h-9 w-36"
+                      </TableCell>
+                      <TableCell>
+                        <Select
+                          value={member.role}
+                          disabled={isSelf || isBusy}
+                          onValueChange={(value) =>
+                            void handleRoleChange(
+                              member.id,
+                              value as MemberRole,
+                            )
+                          }
                         >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="ADMIN">Admin</SelectItem>
-                          <SelectItem value="GESTOR">Gestor</SelectItem>
-                          <SelectItem value="MEMBRO">Membro</SelectItem>
-                        </SelectContent>
-                      </Select>
-
-                      <Button
-                        type="button"
-                        variant={member.isActive ? 'outline' : 'secondary'}
-                        size="sm"
-                        disabled={isSelf || isBusy}
-                        onClick={() => void handleToggleStatus(member)}
-                      >
-                        {member.isActive ? 'Desativar' : 'Reativar'}
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                          <SelectTrigger
+                            aria-label={`Alterar papel de ${member.name}`}
+                            className="h-9 w-32"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="ADMIN">Admin</SelectItem>
+                            <SelectItem value="GESTOR">Gestor</SelectItem>
+                            <SelectItem value="MEMBRO">Membro</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          type="button"
+                          variant={member.isActive ? 'outline' : 'secondary'}
+                          size="sm"
+                          disabled={isSelf || isBusy}
+                          onClick={() => void handleToggleStatus(member)}
+                        >
+                          {member.isActive ? 'Desativar' : 'Reativar'}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           )}
         </CardContent>
       </Card>
+
+      <CreateMemberDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+        onMemberCreated={handleMemberCreated}
+      />
     </div>
   );
 }
