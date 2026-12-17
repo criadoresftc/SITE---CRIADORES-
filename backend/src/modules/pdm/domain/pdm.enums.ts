@@ -1,0 +1,12 @@
+export enum PdmPillar {
+  TECNICO = 'TECNICO',
+  LIDERANCA = 'LIDERANCA',
+  COMUNICACAO = 'COMUNICACAO',
+  GESTAO = 'GESTAO',
+}
+
+export enum PdmStatus {
+  PENDENTE = 'PENDENTE',
+  EM_ANDAMENTO = 'EM_ANDAMENTO',
+  CONCLUIDO = 'CONCLUIDO',
+}

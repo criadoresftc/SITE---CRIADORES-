@@ -1,0 +1,185 @@
+import * as React from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { AlertCircle, CheckCircle2, UserPlus } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
+import { ApiError } from '@/services/api';
+import { membersService } from '@/services/members.service';
+import type { Member } from '@/types/domain';
+
+const createMemberSchema = z.object({
+  name: z.string().min(2, 'Informe o nome completo (mínimo 2 caracteres).'),
+  email: z.string().email('Informe um e-mail válido.'),
+  password: z
+    .string()
+    .min(6, 'A senha inicial deve ter pelo menos 6 caracteres.'),
+  role: z.enum(['ADMIN', 'GESTOR', 'MEMBRO']),
+  department: z.string().max(80).optional(),
+});
+
+type CreateMemberFormValues = z.infer<typeof createMemberSchema>;
+
+interface CreateMemberFormProps {
+  onMemberCreated: (member: Member) => void;
+}
+
+export function CreateMemberForm({ onMemberCreated }: CreateMemberFormProps) {
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = React.useState<string | null>(
+    null,
+  );
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<CreateMemberFormValues>({
+    resolver: zodResolver(createMemberSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      role: 'MEMBRO',
+      department: '',
+    },
+  });
+
+  async function onSubmit(values: CreateMemberFormValues): Promise<void> {
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    try {
+      const created = await membersService.create({
+        name: values.name,
+        email: values.email,
+        password: values.password,
+        role: values.role,
+        department: values.department?.trim() || undefined,
+      });
+      onMemberCreated(created);
+      setSuccessMessage(`Membro "${created.name}" cadastrado com sucesso.`);
+      reset();
+    } catch (error: unknown) {
+      if (error instanceof ApiError) {
+        setErrorMessage(error.message);
+      } else {
+        setErrorMessage('Erro inesperado ao cadastrar membro.');
+      }
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <UserPlus className="h-5 w-5 text-primary" aria-hidden="true" />
+          Cadastrar novo membro
+        </CardTitle>
+        <CardDescription>
+          Adicione integrantes diretamente na plataforma e defina sua hierarquia
+          (Admin, Gestor ou Membro).
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          {errorMessage && (
+            <Alert variant="destructive">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{errorMessage}</span>
+            </Alert>
+          )}
+
+          {successMessage && (
+            <Alert variant="success">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{successMessage}</span>
+            </Alert>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="member-name">Nome completo</Label>
+              <Input
+                id="member-name"
+                placeholder="Ex: Maria Souza"
+                {...register('name')}
+              />
+              {errors.name && (
+                <p className="text-xs text-destructive">{errors.name.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="member-email">E-mail</Label>
+              <Input
+                id="member-email"
+                type="email"
+                placeholder="maria@criadores21078.com"
+                {...register('email')}
+              />
+              {errors.email && (
+                <p className="text-xs text-destructive">{errors.email.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="member-password">Senha inicial</Label>
+              <Input
+                id="member-password"
+                type="password"
+                placeholder="Mínimo 6 caracteres"
+                {...register('password')}
+              />
+              {errors.password && (
+                <p className="text-xs text-destructive">
+                  {errors.password.message}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="member-role">Hierarquia / Papel</Label>
+              <Select id="member-role" {...register('role')}>
+                <option value="MEMBRO">Membro</option>
+                <option value="GESTOR">Gestor</option>
+                <option value="ADMIN">Admin</option>
+              </Select>
+              {errors.role && (
+                <p className="text-xs text-destructive">{errors.role.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="member-department">Área / Departamento (opcional)</Label>
+              <Input
+                id="member-department"
+                placeholder="Ex: Programação, Mecânica, Marketing, Gestão"
+                {...register('department')}
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end">
+            <Button type="submit" disabled={isSubmitting}>
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              {isSubmitting ? 'Cadastrando...' : 'Cadastrar membro'}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

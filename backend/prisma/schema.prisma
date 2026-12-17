@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_POOLING")
+  directUrl = env("DATABASE_UNPOOLING")
+}
+
+enum MemberRole {
+  ADMIN
+  GESTOR
+  MEMBRO
+}
+
+enum PdmPillar {
+  TECNICO
+  LIDERANCA
+  COMUNICACAO
+  GESTAO
+}
+
+enum PdmStatus {
+  PENDENTE
+  EM_ANDAMENTO
+  CONCLUIDO
+}
+
+model Member {
+  id           String     @id @default(uuid())
+  name         String
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  role         MemberRole @default(MEMBRO)
+  department   String?
+  isActive     Boolean    @default(true) @map("is_active")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  assignedGoals PdmGoal[] @relation("MemberGoals")
+  createdGoals  PdmGoal[] @relation("CreatedGoals")
+
+  @@map("members")
+}
+
+model PdmGoal {
+  id          String    @id @default(uuid())
+  title       String
+  description String
+  pillar      PdmPillar @default(TECNICO)
+  status      PdmStatus @default(PENDENTE)
+  dueDate     DateTime? @map("due_date")
+  memberId    String    @map("member_id")
+  createdById String    @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  member    Member @relation("MemberGoals", fields: [memberId], references: [id], onDelete: Cascade)
+  createdBy Member @relation("CreatedGoals", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([memberId])
+  @@index([status])
+  @@map("pdm_goals")
+}

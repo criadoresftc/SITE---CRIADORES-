@@ -1,0 +1,320 @@
+import * as React from 'react';
+import {
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Target,
+  Trash2,
+  User,
+} from 'lucide-react';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Select } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/contexts/AuthContext';
+import { ApiError } from '@/services/api';
+import { pdmService } from '@/services/pdm.service';
+import {
+  PDM_PILLAR_LABELS,
+  PDM_STATUS_LABELS,
+  type MemberOption,
+  type PdmGoal,
+  type PdmStatus,
+} from '@/types/domain';
+import { CreatePdmGoalForm } from './CreatePdmGoalForm';
+
+function getStatusBadgeVariant(
+  status: PdmStatus,
+): 'warning' | 'info' | 'default' {
+  if (status === 'CONCLUIDO') return 'default';
+  if (status === 'EM_ANDAMENTO') return 'info';
+  return 'warning';
+}
+
+export function PdmPage() {
+  const { isManagerOrAdmin } = useAuth();
+  const [goals, setGoals] = React.useState<PdmGoal[]>([]);
+  const [memberOptions, setMemberOptions] = React.useState<MemberOption[]>([]);
+  const [statusFilter, setStatusFilter] = React.useState<PdmStatus | 'ALL'>(
+    'ALL',
+  );
+  const [isLoading, setIsLoading] = React.useState<boolean>(true);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [busyGoalId, setBusyGoalId] = React.useState<string | null>(null);
+
+  const loadData = React.useCallback(async () => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const [goalsData, optionsData] = await Promise.all([
+        pdmService.list(
+          statusFilter === 'ALL' ? undefined : { status: statusFilter },
+        ),
+        isManagerOrAdmin ? pdmService.memberOptions() : Promise.resolve([]),
+      ]);
+      setGoals(goalsData);
+      setMemberOptions(optionsData);
+    } catch (error: unknown) {
+      setErrorMessage(
+        error instanceof ApiError
+          ? error.message
+          : 'Não foi possível carregar os dados do PDM.',
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [isManagerOrAdmin, statusFilter]);
+
+  React.useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  function handleGoalCreated(goal: PdmGoal): void {
+    setGoals((previous) => [goal, ...previous]);
+  }
+
+  async function handleStatusChange(
+    goalId: string,
+    status: PdmStatus,
+  ): Promise<void> {
+    setBusyGoalId(goalId);
+    setErrorMessage(null);
+    try {
+      const updated = await pdmService.updateStatus(goalId, status);
+      setGoals((previous) =>
+        previous.map((item) => (item.id === goalId ? updated : item)),
+      );
+    } catch (error: unknown) {
+      setErrorMessage(
+        error instanceof ApiError
+          ? error.message
+          : 'Erro ao atualizar o status da meta.',
+      );
+    } finally {
+      setBusyGoalId(null);
+    }
+  }
+
+  async function handleDelete(goalId: string): Promise<void> {
+    setBusyGoalId(goalId);
+    setErrorMessage(null);
+    try {
+      await pdmService.remove(goalId);
+      setGoals((previous) => previous.filter((item) => item.id !== goalId));
+    } catch (error: unknown) {
+      setErrorMessage(
+        error instanceof ApiError
+          ? error.message
+          : 'Erro ao remover a meta.',
+      );
+    } finally {
+      setBusyGoalId(null);
+    }
+  }
+
+  const totalCount = goals.length;
+  const pendingCount = goals.filter((g) => g.status === 'PENDENTE').length;
+  const inProgressCount = goals.filter(
+    (g) => g.status === 'EM_ANDAMENTO',
+  ).length;
+  const doneCount = goals.filter((g) => g.status === 'CONCLUIDO').length;
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+            Módulo 01 • Criadores #21078
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight">
+            PDM — Projeto de Desenvolvimento dos Membros
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Acompanhe metas de evolução técnica, liderança, comunicação e gestão.
+          </p>
+        </div>
+
+        <div className="w-full sm:w-52">
+          <Select
+            aria-label="Filtrar metas por status"
+            value={statusFilter}
+            onChange={(event) =>
+              setStatusFilter(event.target.value as PdmStatus | 'ALL')
+            }
+          >
+            <option value="ALL">Todos os status</option>
+            <option value="PENDENTE">Pendentes</option>
+            <option value="EM_ANDAMENTO">Em andamento</option>
+            <option value="CONCLUIDO">Concluídas</option>
+          </Select>
+        </div>
+      </div>
+
+      <section aria-label="Resumo do PDM" className="grid gap-4 sm:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Total de metas</CardDescription>
+            <CardTitle className="text-2xl">{totalCount}</CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Pendentes</CardDescription>
+            <CardTitle className="text-2xl text-amber-300">
+              {pendingCount}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Em andamento</CardDescription>
+            <CardTitle className="text-2xl text-sky-300">
+              {inProgressCount}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card className="border-primary/30">
+          <CardHeader className="pb-2">
+            <CardDescription>Concluídas</CardDescription>
+            <CardTitle className="text-2xl text-primary">{doneCount}</CardTitle>
+          </CardHeader>
+        </Card>
+      </section>
+
+      {isManagerOrAdmin && (
+        <CreatePdmGoalForm
+          memberOptions={memberOptions}
+          onGoalCreated={handleGoalCreated}
+        />
+      )}
+
+      <section aria-label="Lista de metas do PDM" className="space-y-4">
+        {errorMessage && (
+          <Alert variant="destructive">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{errorMessage}</span>
+          </Alert>
+        )}
+
+        {isLoading ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            <Skeleton className="h-44 w-full" />
+            <Skeleton className="h-44 w-full" />
+          </div>
+        ) : goals.length === 0 ? (
+          <Card>
+            <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+              <Target className="h-10 w-10 text-primary/60" aria-hidden="true" />
+              <p className="mt-3 text-base font-medium">
+                Nenhuma meta encontrada no PDM
+              </p>
+              <p className="mt-1 max-w-md text-sm text-muted-foreground">
+                {isManagerOrAdmin
+                  ? 'Use o formulário acima para criar a primeira meta de desenvolvimento da equipe.'
+                  : 'Quando um gestor ou admin atribuir uma meta para você, ela aparecerá aqui.'}
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {goals.map((goal) => {
+              const isBusy = busyGoalId === goal.id;
+              return (
+                <Card key={goal.id} className="flex flex-col justify-between">
+                  <CardHeader className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Badge variant="secondary">
+                        {PDM_PILLAR_LABELS[goal.pillar]}
+                      </Badge>
+                      <Badge variant={getStatusBadgeVariant(goal.status)}>
+                        {goal.status === 'CONCLUIDO' ? (
+                          <CheckCircle2
+                            className="mr-1 h-3 w-3"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Clock className="mr-1 h-3 w-3" aria-hidden="true" />
+                        )}
+                        {PDM_STATUS_LABELS[goal.status]}
+                      </Badge>
+                    </div>
+                    <CardTitle className="text-base">{goal.title}</CardTitle>
+                    <CardDescription className="whitespace-pre-line">
+                      {goal.description}
+                    </CardDescription>
+                  </CardHeader>
+
+                  <CardContent className="space-y-4">
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                      {goal.member && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <User className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                          {goal.member.name}
+                          {goal.member.department
+                            ? ` • ${goal.member.department}`
+                            : ''}
+                        </span>
+                      )}
+                      {goal.dueDate && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Calendar
+                            className="h-3.5 w-3.5 text-primary"
+                            aria-hidden="true"
+                          />
+                          Prazo:{' '}
+                          {new Date(goal.dueDate).toLocaleDateString('pt-BR')}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-border pt-4">
+                      <Select
+                        aria-label={`Atualizar status da meta ${goal.title}`}
+                        value={goal.status}
+                        disabled={isBusy}
+                        className="h-9 max-w-[180px]"
+                        onChange={(event) =>
+                          void handleStatusChange(
+                            goal.id,
+                            event.target.value as PdmStatus,
+                          )
+                        }
+                      >
+                        <option value="PENDENTE">Pendente</option>
+                        <option value="EM_ANDAMENTO">Em andamento</option>
+                        <option value="CONCLUIDO">Concluído</option>
+                      </Select>
+
+                      {isManagerOrAdmin && (
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          disabled={isBusy}
+                          onClick={() => void handleDelete(goal.id)}
+                          aria-label={`Excluir meta ${goal.title}`}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          Excluir
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
