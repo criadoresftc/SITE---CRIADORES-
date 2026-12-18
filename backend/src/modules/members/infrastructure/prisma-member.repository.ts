@@ -50,7 +50,10 @@ export class PrismaMemberRepository implements MemberRepository {
 
   async findActiveOptions(): Promise<MemberOption[]> {
     const records = await this.prisma.member.findMany({
-      where: { isActive: true },
+      where: {
+        isActive: true,
+        role: { not: PrismaRole.ADMIN },
+      },
       select: {
         id: true,
         name: true,

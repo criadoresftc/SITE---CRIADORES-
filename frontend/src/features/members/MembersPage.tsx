@@ -99,9 +99,14 @@ export function MembersPage() {
     void loadMembers();
   }, [loadMembers]);
 
+  const visibleMembers = React.useMemo(
+    () => members.filter((member) => member.role !== 'ADMIN'),
+    [members],
+  );
+
   const filteredMembers = React.useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return members.filter((member) => {
+    return visibleMembers.filter((member) => {
       const matchesRole = roleFilter === 'ALL' || member.role === roleFilter;
       const matchesQuery =
         query.length === 0 ||
@@ -110,7 +115,7 @@ export function MembersPage() {
         (member.department?.toLowerCase().includes(query) ?? false);
       return matchesRole && matchesQuery;
     });
-  }, [members, roleFilter, searchQuery]);
+  }, [visibleMembers, roleFilter, searchQuery]);
 
   function handleMemberCreated(member: Member): void {
     setMembers((previous) => [member, ...previous]);
@@ -152,11 +157,9 @@ export function MembersPage() {
     }
   }
 
-  const totalMembers = members.length;
-  const activeMembers = members.filter((m) => m.isActive).length;
-  const leadersCount = members.filter(
-    (m) => m.role === 'ADMIN' || m.role === 'GESTOR',
-  ).length;
+  const totalMembers = visibleMembers.length;
+  const activeMembers = visibleMembers.filter((m) => m.isActive).length;
+  const managersCount = visibleMembers.filter((m) => m.role === 'GESTOR').length;
 
   return (
     <div className="space-y-8">
@@ -200,9 +203,9 @@ export function MembersPage() {
         </Card>
         <Card className="border-accent/35">
           <CardHeader className="pb-2">
-            <CardDescription>Admins e Gestores</CardDescription>
+            <CardDescription>Gestores</CardDescription>
             <CardTitle className="text-2xl text-brand-pink-soft">
-              {leadersCount}
+              {managersCount}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -248,7 +251,6 @@ export function MembersPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ALL">Todos os papéis</SelectItem>
-                  <SelectItem value="ADMIN">Admin</SelectItem>
                   <SelectItem value="GESTOR">Gestor</SelectItem>
                   <SelectItem value="MEMBRO">Membro</SelectItem>
                 </SelectContent>
