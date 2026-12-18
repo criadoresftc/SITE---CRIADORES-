@@ -70,7 +70,7 @@ export class CreatePdiGoalUseCase {
   async execute(params: {
     actor: AuthenticatedUser;
     title: string;
-    description: string;
+    description?: string;
     level: PdiLevel;
     pillar: PdiPillar;
     memberId: string;

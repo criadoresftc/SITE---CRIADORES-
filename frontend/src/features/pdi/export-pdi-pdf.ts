@@ -78,7 +78,9 @@ export function exportPdiToPdf(params: {
         tableRows.push([
           `${row.name}${row.department ? `\n(${row.department})` : ''}`,
           PDI_LEVEL_LABELS[goal.level],
-          `${goal.title}\n${goal.description}`,
+          goal.description.trim().length > 0
+            ? `${goal.title}\n${goal.description}`
+            : goal.title,
           PDI_PILLAR_LABELS[goal.pillar],
           tasksText,
           PDI_STATUS_LABELS[goal.status],

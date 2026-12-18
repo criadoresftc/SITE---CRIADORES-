@@ -52,7 +52,7 @@ export class PdiGoal {
 
   static validateNew(params: {
     title: string;
-    description: string;
+    description?: string;
     level: PdiLevel;
     pillar: PdiPillar;
     dueDate?: Date | null;
@@ -71,16 +71,10 @@ export class PdiGoal {
     tasks: string[];
   } {
     const title = params.title.trim();
-    const description = params.description.trim();
+    const description = params.description?.trim() ?? '';
 
     if (title.length < 3) {
       throw new Error('O título da meta de PDI deve ter ao menos 3 caracteres.');
-    }
-
-    if (description.length < 5) {
-      throw new Error(
-        'A descrição da meta de PDI deve ter ao menos 5 caracteres.',
-      );
     }
 
     const cleanTasks = (params.tasks ?? [])

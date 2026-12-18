@@ -32,6 +32,28 @@
   --animate-dialog-out: dialog-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
   --animate-popover-in: popover-in 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   --animate-popover-out: popover-out 130ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  --animate-brand-rgb: brand-rgb-flow 3.6s ease-in-out infinite;
+}
+
+@keyframes brand-rgb-flow {
+  0% {
+    background-position: 0% 50%;
+    box-shadow:
+      0 0 10px rgba(34, 197, 94, 0.45),
+      0 0 22px rgba(34, 197, 94, 0.2);
+  }
+  50% {
+    background-position: 100% 50%;
+    box-shadow:
+      0 0 12px rgba(236, 72, 153, 0.55),
+      0 0 24px rgba(236, 72, 153, 0.25);
+  }
+  100% {
+    background-position: 0% 50%;
+    box-shadow:
+      0 0 10px rgba(34, 197, 94, 0.45),
+      0 0 22px rgba(34, 197, 94, 0.2);
+  }
 }
 
 @keyframes overlay-in {

@@ -236,9 +236,11 @@ export function MemberPdiDetailDialog({
                                   {PDI_STATUS_LABELS[goal.status]}
                                 </Badge>
                               </div>
-                              <p className="text-sm text-muted-foreground whitespace-pre-line">
-                                {goal.description}
-                              </p>
+                              {goal.description.trim().length > 0 && (
+                                <p className="text-sm text-muted-foreground whitespace-pre-line">
+                                  {goal.description}
+                                </p>
+                              )}
                               {goal.dueDate && (
                                 <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                                   <Calendar

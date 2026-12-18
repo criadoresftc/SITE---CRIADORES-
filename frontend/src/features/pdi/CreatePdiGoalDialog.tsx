@@ -30,9 +30,7 @@ import type { MemberOption, PdiGoal, PdiLevel } from '@/types/domain';
 
 const createPdiGoalSchema = z.object({
   title: z.string().min(3, 'O título da meta deve ter pelo menos 3 caracteres.'),
-  description: z
-    .string()
-    .min(5, 'A descrição da meta deve ter pelo menos 5 caracteres.'),
+  description: z.string().max(1000).optional(),
   level: z.enum(['INICIANTE', 'MEDIANO', 'AVANCADO']),
   pillar: z.enum(['TECNICO', 'LIDERANCA', 'COMUNICACAO', 'GESTAO']),
   memberId: z.string().uuid('Selecione um membro responsável.'),
@@ -114,7 +112,7 @@ export function CreatePdiGoalDialog({
     try {
       const created = await pdiService.create({
         title: values.title,
-        description: values.description,
+        description: values.description?.trim() || undefined,
         level: values.level,
         pillar: values.pillar,
         memberId: values.memberId,
@@ -259,7 +257,7 @@ export function CreatePdiGoalDialog({
 
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="pdi-description">
-                Descrição e critérios de entrega
+                Descrição e critérios de entrega (opcional)
               </Label>
               <Textarea
                 id="pdi-description"

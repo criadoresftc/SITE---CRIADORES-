@@ -43,8 +43,8 @@ export function computeMemberCurrentLevel(
 
 export function getLevelBadgeVariant(
   level: PdiLevel,
-): 'secondary' | 'pink' | 'default' {
-  if (level === 'AVANCADO') return 'default';
+): 'secondary' | 'pink' | 'avancado' {
+  if (level === 'AVANCADO') return 'avancado';
   if (level === 'MEDIANO') return 'pink';
   return 'secondary';
 }

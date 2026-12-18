@@ -9,7 +9,7 @@ import { apiRequest } from './api';
 
 export interface CreatePdiGoalPayload {
   title: string;
-  description: string;
+  description?: string;
   level: PdiLevel;
   pillar: PdiPillar;
   memberId: string;

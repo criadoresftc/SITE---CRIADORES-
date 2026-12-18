@@ -253,6 +253,19 @@ describe('Spec 003 — PDI (Metas + Tarefas por Nível)', () => {
       assert.equal(valid.tasks.length, 2);
     });
 
+    it('permite criar meta sem descrição (campo opcional)', () => {
+      const valid = PdiGoal.validateNew({
+        title: 'Meta sem descrição',
+        level: PdiLevel.AVANCADO,
+        pillar: PdiPillar.LIDERANCA,
+        memberId: 'm-1',
+        createdById: 'admin-1',
+      });
+
+      assert.equal(valid.description, '');
+      assert.equal(valid.level, PdiLevel.AVANCADO);
+    });
+
     it('calcula status automaticamente conforme conclusão das tarefas', () => {
       assert.equal(
         PdiGoal.computeStatusFromTasks([

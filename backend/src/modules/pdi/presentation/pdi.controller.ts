@@ -50,10 +50,10 @@ export class CreatePdiGoalDto {
   @MaxLength(120)
   title: string;
 
+  @IsOptional()
   @IsString()
-  @MinLength(5, { message: 'Descrição deve ter pelo menos 5 caracteres.' })
   @MaxLength(1000)
-  description: string;
+  description?: string;
 
   @IsEnum(PdiLevel, {
     message: 'Nível deve ser INICIANTE, MEDIANO ou AVANCADO.',
