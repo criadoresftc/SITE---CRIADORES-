@@ -6,9 +6,9 @@ import { tv } from 'tailwind-variants';
 const dialogSlots = tv({
   slots: {
     overlay:
-      'fixed inset-0 z-50 bg-black/70 backdrop-blur-md data-[state=open]:animate-overlay-in data-[state=closed]:animate-overlay-out',
+      'fixed inset-0 z-50 bg-background/70 backdrop-blur-md data-[state=open]:animate-overlay-in data-[state=closed]:animate-overlay-out',
     content:
-      'fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-2xl max-h-[90vh] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl shadow-black/70 focus:outline-none data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out',
+      'fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-2xl max-h-[90vh] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl shadow-background/70 focus:outline-none data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out',
     closeButton:
       'absolute right-4 top-4 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',
     header: 'flex flex-col space-y-1.5 text-left pr-8',

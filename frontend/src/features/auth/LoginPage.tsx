@@ -64,7 +64,7 @@ export function LoginPage() {
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12 overflow-hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_15%,rgba(34,197,94,0.16),transparent_45%),radial-gradient(circle_at_80%_20%,rgba(236,72,153,0.14),transparent_45%)]"
+        className="pointer-events-none absolute inset-0 bg-brand-ambient"
       />
 
       <div className="relative z-10 w-full max-w-md space-y-6">

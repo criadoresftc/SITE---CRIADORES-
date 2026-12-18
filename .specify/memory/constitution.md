@@ -23,6 +23,12 @@ Este documento define os princípios arquiteturais, técnicos e visuais imutáve
 - Tipagem forte em TypeScript; uso proibido de `any`.
 - **Obrigatoriedade de `shadcn/ui`:** Todos os elementos de interface devem utilizar **sempre** componentes oficiais do **shadcn/ui** (baseados em primitivos acessíveis **Radix UI** e `react-day-picker`), incluindo controles interativos e flutuantes como `Select`, `Popover`, `Calendar` (DatePicker), `Dialog`, `DropdownMenu`, `Button`, `Input`, `Textarea`, `Label`, `Card`, `Badge`, `Alert` e `Skeleton`. Controles nativos como `<select>` e `<input type="date">` são proibidos na camada de features quando existir equivalente no `shadcn/ui`.
 - **Variações com `tv` (`tailwind-variants`):** Todas as variações visuais, tamanhos, estados e slots dos componentes devem ser declarados com **`tv`** do pacote `tailwind-variants` (substituindo `cva`).
+- **Design System e Proibição de Cores Hardcoded (Regra Imutável):**
+  - A única fonte de verdade de cores e efeitos visuais da plataforma é o bloco `@theme` e utilitários semânticos em `frontend/src/index.css`.
+  - É **estritamente proibido** hardcodar cores (`#hex`, `rgb()`, `rgba()`, `hsl()`, `oklch()`) ou usar classes de cores literais da paleta padrão do Tailwind (como `text-white`, `bg-black`, `shadow-black`, `bg-amber-500`, `text-sky-300`, `bg-zinc-900`, etc.) em componentes, páginas, estilos inline ou utilitários.
+  - Todo uso de cor na UI deve referenciar **exclusivamente tokens semânticos do Design System** (ex.: `bg-background`, `bg-card`, `text-foreground`, `text-primary`, `text-accent`, `border-border`, `bg-warning/15`, `text-info-foreground`, `bg-brand-rgb`, `bg-brand-ambient`, `shadow-accent-glow`).
+  - Para integrações imperativas que não aceitam classes CSS diretamente (como `jsPDF`, Canvas ou gráficos), as cores devem ser lidas dinamicamente dos tokens CSS via `frontend/src/lib/design-tokens.ts` (`getThemeColorRgb`), nunca duplicadas em arrays RGB/hex no TypeScript.
+  - Caso uma nova cor semântica seja realmente necessária, ela deve primeiro ser declarada como token em `frontend/src/index.css` (`@theme`) e somente depois referenciada nos componentes.
 - Formulários validados com `React Hook Form` (`Controller` para componentes controlados do `shadcn/ui`) + `Zod`.
 - Comunicação HTTP isolada em `src/services/`.
 - Tratamento explícito de estados de `loading`, `error`, `success` e `empty`.

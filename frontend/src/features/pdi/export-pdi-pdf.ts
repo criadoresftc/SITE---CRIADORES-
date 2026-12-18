@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { getThemeColorRgb } from '@/lib/design-tokens';
 import {
   PDI_LEVEL_LABELS,
   PDI_LEVEL_ORDER,
@@ -16,22 +17,33 @@ export function exportPdiToPdf(params: {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
 
-  // Cabeçalho estilizado Criadores #21078 (Preto + Verde + Rosa)
-  doc.setFillColor(9, 9, 11);
+  const backgroundRgb = getThemeColorRgb('--color-background');
+  const cardRgb = getThemeColorRgb('--color-card');
+  const foregroundRgb = getThemeColorRgb('--color-foreground');
+  const primaryRgb = getThemeColorRgb('--color-primary');
+  const accentRgb = getThemeColorRgb('--color-accent');
+  const mutedForegroundRgb = getThemeColorRgb('--color-muted-foreground');
+  const printForegroundRgb = getThemeColorRgb('--color-print-foreground');
+  const printSubtitleRgb = getThemeColorRgb('--color-print-subtitle');
+  const printBorderRgb = getThemeColorRgb('--color-print-border');
+  const printRowAltRgb = getThemeColorRgb('--color-print-row-alt');
+
+  // Cabeçalho estilizado Criadores #21078 (tokens do Design System)
+  doc.setFillColor(...backgroundRgb);
   doc.rect(0, 0, pageWidth, 68, 'F');
-  doc.setFillColor(34, 197, 94);
+  doc.setFillColor(...primaryRgb);
   doc.rect(0, 64, pageWidth / 2, 4, 'F');
-  doc.setFillColor(236, 72, 153);
+  doc.setFillColor(...accentRgb);
   doc.rect(pageWidth / 2, 64, pageWidth / 2, 4, 'F');
 
-  doc.setTextColor(250, 250, 250);
+  doc.setTextColor(...foregroundRgb);
   doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
   doc.text('CRIADORES #21078', 36, 30);
 
   doc.setFontSize(11);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(212, 212, 216);
+  doc.setTextColor(...printSubtitleRgb);
   doc.text(
     params.title ?? 'PDI — Plano de Desenvolvimento Individual',
     36,
@@ -39,7 +51,7 @@ export function exportPdiToPdf(params: {
   );
 
   doc.setFontSize(9);
-  doc.setTextColor(161, 161, 170);
+  doc.setTextColor(...mutedForegroundRgb);
   doc.text(
     `Gerado em ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`,
     pageWidth - 36,
@@ -101,18 +113,18 @@ export function exportPdiToPdf(params: {
       fontSize: 8.5,
       cellPadding: 6,
       valign: 'top',
-      textColor: [24, 24, 27],
-      lineColor: [228, 228, 231],
+      textColor: printForegroundRgb,
+      lineColor: printBorderRgb,
       lineWidth: 0.5,
     },
     headStyles: {
-      fillColor: [17, 19, 21],
-      textColor: [34, 197, 94],
+      fillColor: cardRgb,
+      textColor: primaryRgb,
       fontStyle: 'bold',
       fontSize: 9,
     },
     alternateRowStyles: {
-      fillColor: [248, 250, 249],
+      fillColor: printRowAltRgb,
     },
     columnStyles: {
       0: { cellWidth: 110 },

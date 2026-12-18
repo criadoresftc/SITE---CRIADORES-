@@ -22,7 +22,7 @@ const shellSlots = tv({
     sidebar:
       'fixed inset-y-0 left-0 z-40 flex flex-col border-r border-border bg-card transition-all duration-200 ease-in-out overflow-hidden',
     mobileBackdrop:
-      'fixed inset-0 z-30 bg-black/60 backdrop-blur-sm md:hidden',
+      'fixed inset-0 z-30 bg-background/60 backdrop-blur-sm md:hidden',
     mainContainer:
       'flex-1 min-w-0 transition-all duration-200 ease-in-out flex flex-col',
   },

@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { StatCard } from '@/components/ui/stat-card';
 import {
   Table,
   TableBody,
@@ -277,35 +278,22 @@ export function PdiPage() {
         </div>
       </div>
 
-      <section aria-label="Resumo por nível" className="grid gap-4 sm:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Total de metas</CardDescription>
-            <CardTitle className="text-2xl">{totalGoals}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Nível Iniciante</CardDescription>
-            <CardTitle className="text-2xl">{inicianteCount}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card className="border-accent/35">
-          <CardHeader className="pb-2">
-            <CardDescription>Nível Mediano</CardDescription>
-            <CardTitle className="text-2xl text-brand-pink-soft">
-              {medianoCount}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card className="border-primary/35">
-          <CardHeader className="pb-2">
-            <CardDescription>Nível Avançado</CardDescription>
-            <CardTitle className="text-2xl text-primary">
-              {avancadoCount}
-            </CardTitle>
-          </CardHeader>
-        </Card>
+      <section
+        aria-label="Resumo por nível"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <StatCard label="Total de metas" value={totalGoals} />
+        <StatCard label="Nível Iniciante" value={inicianteCount} />
+        <StatCard
+          label="Nível Mediano"
+          value={medianoCount}
+          className="border-accent/35"
+        />
+        <StatCard
+          label="Nível Avançado"
+          value={avancadoCount}
+          className="border-primary/35"
+        />
       </section>
 
       <Card>

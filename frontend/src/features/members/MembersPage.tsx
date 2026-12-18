@@ -37,6 +37,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { StatCard } from '@/components/ui/stat-card';
 import {
   Table,
   TableBody,
@@ -187,28 +188,17 @@ export function MembersPage() {
       </div>
 
       <section aria-label="Resumo de membros" className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Total cadastrados</CardDescription>
-            <CardTitle className="text-2xl">{totalMembers}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card className="border-primary/35">
-          <CardHeader className="pb-2">
-            <CardDescription>Membros ativos</CardDescription>
-            <CardTitle className="text-2xl text-primary">
-              {activeMembers}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card className="border-accent/35">
-          <CardHeader className="pb-2">
-            <CardDescription>Gestores</CardDescription>
-            <CardTitle className="text-2xl text-brand-pink-soft">
-              {managersCount}
-            </CardTitle>
-          </CardHeader>
-        </Card>
+        <StatCard label="Total cadastrados" value={totalMembers} />
+        <StatCard
+          label="Membros ativos"
+          value={activeMembers}
+          className="border-primary/35"
+        />
+        <StatCard
+          label="Gestores"
+          value={managersCount}
+          className="border-accent/35"
+        />
       </section>
 
       <Card>

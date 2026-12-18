@@ -8,12 +8,12 @@ export const badgeVariants = tv({
       default: 'border-primary/40 bg-primary/15 text-primary',
       pink: 'border-accent/40 bg-accent/15 text-brand-pink-soft',
       mediano:
-        'border-accent/80 bg-[#120b11] text-brand-pink-soft font-semibold shadow-[0_0_12px_rgba(236,72,153,0.38),inset_0_0_8px_rgba(236,72,153,0.16)]',
+        'border-accent/80 bg-accent-surface text-brand-pink-soft font-semibold shadow-accent-glow',
       avancado:
-        'border-primary/60 text-white font-bold tracking-wide bg-[linear-gradient(120deg,#22c55e_0%,#111315_32%,#ec4899_65%,#16a34a_100%)] bg-[length:260%_260%] animate-brand-rgb drop-shadow-sm',
+        'border-primary/60 text-foreground font-bold tracking-wide bg-brand-rgb animate-brand-rgb drop-shadow-sm',
       secondary: 'border-border bg-secondary text-secondary-foreground',
-      warning: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-      info: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
+      warning: 'border-warning/40 bg-warning/15 text-warning-foreground',
+      info: 'border-info/40 bg-info/15 text-info-foreground',
       destructive: 'border-destructive/40 bg-destructive/15 text-destructive',
     },
   },

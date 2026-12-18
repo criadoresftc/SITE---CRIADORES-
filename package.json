@@ -1,0 +1,19 @@
+{
+  "name": "criadores-21078",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monorepo da plataforma Criadores #21078 (Frontend React + Backend NestJS)",
+  "scripts": {
+    "prepare": "husky",
+    "check:design-tokens": "node scripts/check-design-tokens.mjs",
+    "typecheck:frontend": "npm --prefix frontend run typecheck",
+    "typecheck:backend": "npm --prefix backend run typecheck",
+    "test:backend": "npm --prefix backend test",
+    "validate": "npm run check:design-tokens && npm run typecheck:frontend && npm run typecheck:backend && npm run test:backend"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "husky": "^9.1.7"
+  }
+}
