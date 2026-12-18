@@ -12,6 +12,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { tv } from 'tailwind-variants';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { useAuth } from '@/contexts/AuthContext';
 import { ChangePasswordDialog } from '@/features/auth/ChangePasswordDialog';
 import { MEMBER_ROLE_LABELS } from '@/types/domain';
@@ -192,24 +193,32 @@ export function AppShell() {
       />
 
       <div className={styles.mainContainer()}>
-        {!isSidebarOpen && (
-          <div className="sticky top-0 z-20 flex items-center gap-3 px-4 pt-4 sm:px-6">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={() => setIsSidebarOpen(true)}
-              aria-label="Abrir barra lateral"
-              title="Abrir barra lateral"
-              className="bg-card/90 backdrop-blur-sm shadow-sm"
-            >
-              <PanelLeftOpen className="h-5 w-5 text-primary" />
-            </Button>
-            <span className="text-xs font-semibold tracking-wide text-muted-foreground">
-              CRIADORES <span className="text-primary">#21078</span>
-            </span>
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/80 px-4 backdrop-blur-md sm:px-6">
+          <div className="flex items-center gap-3 min-w-0">
+            {!isSidebarOpen && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setIsSidebarOpen(true)}
+                  aria-label="Abrir barra lateral"
+                  title="Abrir barra lateral"
+                  className="bg-card/90 backdrop-blur-sm shadow-sm"
+                >
+                  <PanelLeftOpen className="h-5 w-5 text-primary" />
+                </Button>
+                <span className="truncate text-xs font-semibold tracking-wide text-muted-foreground">
+                  CRIADORES <span className="text-primary">#21078</span>
+                </span>
+              </>
+            )}
           </div>
-        )}
+
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+          </div>
+        </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
           <Outlet />

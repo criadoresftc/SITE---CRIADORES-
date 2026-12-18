@@ -10,7 +10,7 @@ export const badgeVariants = tv({
       mediano:
         'border-accent/80 bg-accent-surface text-brand-pink-soft font-semibold shadow-accent-glow',
       avancado:
-        'border-primary/60 text-foreground font-bold tracking-wide bg-brand-rgb animate-brand-rgb drop-shadow-sm',
+        'border-primary/60 text-brand-rgb-foreground font-bold tracking-wide bg-brand-rgb animate-brand-rgb drop-shadow-sm',
       secondary: 'border-border bg-secondary text-secondary-foreground',
       warning: 'border-warning/40 bg-warning/15 text-warning-foreground',
       info: 'border-info/40 bg-info/15 text-info-foreground',
